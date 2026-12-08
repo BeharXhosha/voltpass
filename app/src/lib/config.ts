@@ -1,6 +1,8 @@
 export const config = {
   /** Compellio Registry API (DCAP.Web) base URL, including /api/v1 */
   registryUrl: process.env.REGISTRY_URL ?? "http://localhost:6060/api/v1",
+  /** Registry URL as a browser reaches it (for Swagger links). */
+  publicRegistryUrl: process.env.PUBLIC_REGISTRY_URL ?? "http://localhost:6060",
   /** JSON-RPC endpoint of the chain the Registry anchors to. Used for independent verification. */
   chainRpcUrl: process.env.CHAIN_RPC_URL ?? "http://localhost:8545",
   /**

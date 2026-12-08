@@ -178,7 +178,10 @@ export default async function PassportPage({ params, searchParams }: { params: P
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <a className="btn-ghost px-2 py-1 text-xs" href={`/api/verify/${encodeURIComponent(tarId)}`}>Verification JSON</a>
-              <a className="btn-ghost px-2 py-1 text-xs" href={`${config.registryUrl}/TAR/${encodeURIComponent(tarId)}`} target="_blank">Raw TAR</a>
+              <a className="btn-ghost px-2 py-1 text-xs" href={`/api/tar/${encodeURIComponent(tarId)}`} target="_blank">Raw TAR</a>
+              {v.chain?.chainId === 127823 && (
+                <a className="btn-ghost px-2 py-1 text-xs" href={`https://shadownet.explorer.etherlink.com/address/${v.chain.address}`} target="_blank">Etherlink explorer</a>
+              )}
             </div>
           </section>
           {(p.links.predecessor || p.links.successor || v.chain?.transferred) && (

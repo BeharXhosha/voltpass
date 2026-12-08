@@ -55,7 +55,7 @@ export default async function Console({ searchParams }: { searchParams: Promise<
           </section>
           <section className="card space-y-2 text-xs">
             <h2 className="h2">Setup</h2>
-            <p>Registry API: <span className="mono">{config.registryUrl}</span> (<a className="text-blue-700" href={config.registryUrl.replace(/\/api\/v1$/, "") + "/swagger"} target="_blank">Swagger</a>)</p>
+            <p>Registry API: <span className="mono">{config.registryUrl}</span> (<a className="text-blue-700" href={config.publicRegistryUrl + "/swagger"} target="_blank">Swagger</a>)</p>
             <p>Chain RPC: <span className="mono">{config.chainRpcUrl}</span></p>
             <p>Root schema profile: <span className="mono">{profiles.root ? short(profiles.root) : "—"}</span></p>
             <p>Battery Passport profile: <span className="mono">{profiles.battery ? short(profiles.battery) : "—"}</span></p>

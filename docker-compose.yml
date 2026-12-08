@@ -1,0 +1,54 @@
+# VoltPass full stack: local chain + Compellio Registry API + VoltPass app.
+#   docker compose up -d --build     →  app http://localhost:3000 · Registry Swagger http://localhost:6060/swagger
+# WARNING: DCAP__PrivateKey below is Anvil's publicly known dev key. Local chain only.
+# To use Etherlink Shadownet instead, see README ("Live testnet").
+name: voltpass
+services:
+  ethereum:
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: [ "anvil" ]
+    command: [ "--host", "0.0.0.0", "--state", "/state/anvil.json", "--preserve-historical-states" ]
+    stop_grace_period: 30s
+    user: root
+    ports:
+      - "8545:8545"
+    volumes:
+      - anvil-state:/state
+
+  registry-api:
+    image: ghcr.io/compellio/dcap-web:latest
+    depends_on: [ ethereum ]
+    ports:
+      - "6060:8080"
+    environment:
+      DCAP__PrivateKey: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      DCAP__BlockchainUrl: ${DCAP_BLOCKCHAIN_URL:-http://ethereum:8545/}
+      DCAP__BlockchainId: ${DCAP_BLOCKCHAIN_ID:-31337}
+      DCAP__UriPrefix: http://localhost:3000/api/tar-data/
+      ASPNETCORE_ENVIRONMENT: Development
+    volumes:
+      - registry-data:/data
+
+  app:
+    build: ./app
+    image: voltpass-app:latest
+    depends_on: [ registry-api ]
+    ports:
+      - "3000:3000"
+    environment:
+      REGISTRY_URL: http://registry-api:8080/api/v1
+      CHAIN_RPC_URL: ${DCAP_BLOCKCHAIN_URL:-http://ethereum:8545/}
+      CHAIN_ID: ${DCAP_BLOCKCHAIN_ID:-31337}
+      REGISTRY_WALLET_KEY: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      DB_PATH: /app/data/voltpass.db
+      # Tamper lab: the app can reach the Registry's off-chain store to simulate an insider edit
+      REGISTRY_DATA_DIR: /registry-data
+    volumes:
+      - app-data:/app/data
+      - registry-data:/registry-data
+
+volumes:
+  anvil-state:
+  registry-data:
+  app-data:
