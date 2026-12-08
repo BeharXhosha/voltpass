@@ -22,7 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <div className="space-y-8">
       <Flash error={sp.error} ok={sp.ok} />
       <section className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
-        <div className="card bg-ink text-white">
+        <div className="card border-ink bg-ink text-white">
           <p className="text-xs uppercase tracking-widest text-green-300">EU Battery Regulation · Art. 77</p>
           <h1 className="mt-2 text-3xl font-semibold leading-tight">Battery passports you can <span className="text-green-300">check</span>, not just read.</h1>
           <p className="mt-3 text-slate-300">
