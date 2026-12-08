@@ -36,27 +36,48 @@ docker compose up -d --build
 
 Then, in the app:
 
-1. **Overview → ▶ Run the demo battery.** Registers the profiles, 6 organisations and one EV battery with 6 anchored versions (≈ 20 s on the local chain).
+1. **Overview → ▶ Run the demo battery.** Registers the profiles, 6 organisations (each with its own signing key) and one EV battery with 6 signed, anchored versions (≈ 20 s on the local chain).
 2. You land on the **passport page**: green banner, SoH curve, signed timeline, and the version-by-version proof table. The dealer listing claims 96 %, the anchored record says 86.9 %.
-3. **Trust console → 🧪 Tamper lab → Rewrite SoH in the Registry store.** This edits the off-chain JSON *on the Registry server itself*. Re-open the passport: it turns red. **Restore original records** turns it green again.
-4. On the passport, **Sealed sections → Reading as: Recycler → Open**: the section is disclosed and its digest is checked *in your browser* against the anchored one. As *Public*, the request is refused.
-5. **4 · Second life → Repurpose.** Creates the new passport, closes the original, and calls `replace()` on its contract: the original shows *Frozen on-chain*.
-6. **5 · Recycler** on the second-life passport → record recycling.
-7. **Trust console** shows every Registry and chain call live.
+3. **Console → 🧪 Tamper lab → Rewrite SoH in the Registry store.** This edits the off-chain JSON *on the Registry server itself*. Re-open the passport: it turns red. **Restore original records** turns it green again.
+4. **Workshop & Customs** → *Sign in as AutoTest EV Prishtina* (demo mode offers one-click sign-in; password `voltpass-demo`) → **Create signing key for this browser** → record a State-of-Health test, optionally with the PDF report attached. The key is generated in your browser and never leaves it; only its address is published as a new version of the organisation's TAR.
+5. **Recycler** → sign in as Rikthim → **Sealed sections → Open**: the section is disclosed and its digest is checked *in your browser* against the anchored one. Signed out, or as a role without access, the request is refused.
+6. **Second life** → sign in as Diell → **Sign both & link passports**: new passport, the original is closed and `replace()` is called on its contract, so it is *frozen on-chain*.
+7. **Scan** reads a passport QR code with the phone camera (or from a photo). **Console** shows every Registry and chain call live. **API** documents the integration API.
 
 To stop: `docker compose down` (add `-v` to wipe the chain, Registry and app data).
 
-### Automated end-to-end check
+## Security model
 
-With the stack running, from `app/`:
+* **The server never holds an organisation's key.** Every write is *prepare → sign → commit*: the server builds the event draft
+  and returns the exact payload; the organisation signs it (EIP-191) in the browser or in its own system; the server accepts it only if
+  the signature recovers to a key listed in the organisation's **Organization TAR** and the passport has not changed meanwhile.
+* **Keys are published on the Registry.** Adding or revoking a device key anchors a new Organization TAR version (with proof of possession).
+  Events signed before a revocation stay valid; later ones are rejected. Verifiers read the keys from the Organization TAR after checking *it* on-chain.
+* **Roles are enforced** per event type (a customs office cannot record a SoH test) and every event is validated against the schema published in the Battery Passport profile.
+* **Sign-in** (session cookie) or **API keys** (stored as hashes) only let an organisation *ask* to write; they are never enough on their own.
+* **Sealed sections** are disclosed by role (Annex XIII access levels) to signed-in organisations only.
+* **Evidence files** (test reports, certificates) are stored by SHA-256; the hash is inside the signed, anchored event, so a file cannot be swapped.
+
+## Integrations: API v1 and CLI
+
+`/api/v1` is a REST API for workshop diagnostic benches, dealer sites and recycler ERPs. OpenAPI 3 spec at
+`/api/v1/openapi.json`; guide with a full code sample at `/developers`. Reads and verification are public.
 
 ```bash
-npm install
-REGISTRY_DATA_DIR=<path to the registry-data volume, optional> npm run e2e
+# verify any passport without trusting VoltPass: only the Registry and a chain RPC are used
+cd app && npx tsx cli/voltpass.ts verify XKVP0EV23A0000417 --registry http://localhost:6060/api/v1 --rpc http://localhost:8545
 ```
 
-It runs the whole lifecycle against the real Registry and chain and asserts 11 properties
-(clean verification, VIN lookup, tamper detection, refusal to write on a tampered version, sealed digest, successor link, freeze, recycling).
+## Tests
+
+| Suite | What | Run (from `app/`) |
+|---|---|---|
+| Unit | Core verifier, signatures, revocation, tamper, schema; in-memory Registry and chain | `npm test` |
+| End-to-end | 20 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
+| HTTP API | 14 checks: API-key auth, prepare/sign/commit, foreign signature refused, 401/403 rules, sealed access | `BASE=http://localhost:3000 npx tsx scripts/api-smoke.ts` |
+| CI | GitHub Actions runs all of the above on every push, plus the Docker image build | `.github/workflows/ci.yml` |
+
+For the tamper checks set `REGISTRY_DATA_DIR` to the Registry's data volume.
 
 ### Live testnet (Etherlink Shadownet)
 
@@ -75,57 +96,63 @@ DCAP_BLOCKCHAIN_ID=127823
 
 | Registry feature | Where | Why it matters here |
 |---|---|---|
-| `POST /api/v1/TAR` | `app/src/lib/registry.ts` · `passport.ts` `issuePassport` · `profiles.ts` · `orgs.ts` | One TAR (one DCAPv2 contract) per passport, per profile, per organisation |
-| `PUT /api/v1/TAR/{id}` | `passport.ts` `addEvent` | Each lifecycle event is a new anchored version; old versions stay readable |
-| `GET /api/v1/TAR/{id}` and `/version/{id}:{n}` | `verify.ts` | The verifier walks **all** versions, not just the latest |
-| `POST /api/v1/TAR/find` | `resolve.ts` | Look up a passport by VIN or serial at a workshop or the border |
-| TAR Profiles / `@context` | `profiles.ts` | Passports and organisations point to the Battery Passport profile (Annex XIII fields, access levels) |
-| Organization key (`tar:organization_key`) | `orgs.ts` | The Registry signs with one wallet; each actor's own key proves *who* wrote each event |
-| DCAPv2 `getChecksum`, `totalVersions` | `chain.ts`, `verify.ts` | Independent check: data → SHA-256(JCS) → compared with the contract over JSON-RPC |
-| DCAPv2 `predecessor`/`successor`/`replace()` | `chain.ts` `linkSuccessor` | Battery repurposing = new passport linked to the old one; the old one is frozen on-chain |
+| `POST /api/v1/TAR` | `core/registry.ts` · `server/ops.ts` `prepareIssue` · `server/profiles.ts` · `server/orgs.ts` | One TAR (one DCAPv2 contract) per passport, per profile, per organisation |
+| `PUT /api/v1/TAR/{id}` | `server/ops.ts` `commit` | Each lifecycle event is a new anchored version; old versions stay readable |
+| `GET /api/v1/TAR/{id}` and `/version/{id}:{n}` | `core/verify.ts` | The verifier walks **all** versions, not just the latest |
+| `POST /api/v1/TAR/find` | `server/resolve.ts` | Look up a passport by VIN or serial at a workshop or the border |
+| TAR Profiles / `@context` | `server/profiles.ts` | Passports and organisations point to the Battery Passport profile (Annex XIII fields, access levels) |
+| Organization TAR (`tar:organization_key` + `keys`) | `server/orgs.ts` | The Registry signs with one wallet; each actor's own device keys, published in its Organization TAR, prove *who* wrote each event |
+| DCAPv2 `getChecksum`, `totalVersions` | `core/chain.ts`, `core/verify.ts` | Independent check: data → SHA-256(JCS) → compared with the contract over JSON-RPC |
+| DCAPv2 `predecessor`/`successor`/`replace()` | `core/chain.ts` `linkSuccessor` | Battery repurposing = new passport linked to the old one; the old one is frozen on-chain |
 | `dataUri` (`DCAP__UriPrefix`) | `app/src/app/api/tar-data/[address]` | Anyone holding only the contract address can fetch the payload |
 
 **Canonicalisation.** VoltPass sends every payload already in JCS form (RFC 8785). The Registry hashes the body as received,
 so the anchored checksum equals `SHA-256(JCS(payload))` and any reader can recompute it. Registrations are queued one at a time,
 because the Registry does not support parallel registrations.
 
-### What the verifier checks (`app/src/lib/verify.ts`)
+### What the verifier checks (`app/src/core/verify.ts`)
 
 1. For each version *n*: `SHA-256(JCS(data))` equals `getChecksum(n-1)` read from the TAR contract.
 2. The version count in the Registry equals `totalVersions()` on-chain.
-3. Each event's EIP-191 signature recovers to the public key in the signer's **Organization TAR**, which is itself verified on-chain first.
-4. Each event's `prevChecksum` equals the on-chain checksum of the version it was appended to (hash chain).
-5. Successor link in the payload equals `successor()` on-chain.
+3. Each event's EIP-191 signature recovers to a key in the signer's **Organization TAR** that was not revoked at the time of the event (the Organization TAR is itself verified on-chain first).
+4. Each event's data follows the schema published in the Battery Passport profile.
+5. Each event's `prevChecksum` equals the on-chain checksum of the version it was appended to (hash chain).
+6. Successor link in the payload equals `successor()` on-chain.
 
 VoltPass also **refuses to write** a new version on top of one that no longer matches the chain.
 
 ## Project structure
 
 ```
-docker-compose.yml        chain (Anvil) + Compellio Registry (ghcr.io/compellio/dcap-web) + app
-docs/CONCEPT.md           problem, users, demo storyline, business model
-docs/REPORT.md            source of the 4-page PoC report
-docs/VIDEO_SCRIPT.md      2-minute demo video script
-app/                      Next.js 15 + TypeScript
-  src/lib/registry.ts     Compellio Registry API client (JCS bodies, serialised writes, call log)
-  src/lib/chain.ts        DCAPv2 contract reads + replace() (ethers v6)
-  src/lib/verify.ts       independent verification
-  src/lib/passport.ts     passport lifecycle (issue, events, repurpose, sealed sections)
-  src/lib/profiles.ts     TAR profiles
-  src/lib/orgs.ts         organisation TARs and event signatures
-  src/app/…               role portals, passport page, market, trust console, API routes
-  scripts/e2e.ts          end-to-end lifecycle test
+docker-compose.yml          chain (Anvil) + Compellio Registry (ghcr.io/compellio/dcap-web) + app
+.github/workflows/ci.yml    unit + e2e + API tests against the real Registry, Docker build
+docs/                       concept, PoC report source, video script
+app/src/core/               framework-free, runs in browser, server and CLI
+  canonical.ts              JCS + SHA-256, sealed-section digests
+  registry.ts               Compellio Registry API client (JCS bodies, serialised writes, retries)
+  chain.ts                  DCAPv2 contract reads + replace()
+  verify.ts                 independent verification
+  events.ts  schema.ts      what is signed, role rules, zod schemas (published in the profile)
+app/src/server/             the VoltPass node
+  ops.ts                    prepare / commit (role, schema, optimistic lock, signature, anchoring)
+  orgs.ts  auth.ts          organisations, device keys, API keys, sessions
+  passports.ts profiles.ts  passport index, sealed sections, evidence, TAR profiles
+  demo.ts                   demo seed (plays each organisation's client) + tamper lab
+app/src/app/                portals, passport page, scanner, console, /api/v1 routes
+app/cli/voltpass.ts         stand-alone verifier CLI
+app/scripts/                e2e.ts, api-smoke.ts
+app/tests/                  unit tests
 ```
 
 ## Honest scope: what is a PoC simplification
 
-* **No login.** Each portal acts as a fixed demo organisation; organisation private keys sit in the app's SQLite database.
-  A pilot would give each workshop its own key (hardware key or wallet) and sign in the browser.
-* **Sealed-section access** is granted by a self-declared reader role. A pilot would bind it to authenticated accounts.
-* **Demo dates.** The demo battery's events carry their historical dates, but are anchored when the demo runs.
-  In real use each event is anchored when it happens.
+* **Demo mode** (`DEMO_MODE=true`, the default) offers one-click sign-in as the demo organisations with a shared password, the demo seed and the tamper lab. Set `DEMO_MODE=false` for a pilot.
+* **Browser keys live in `localStorage`.** Fine for a PoC; a pilot would use passkeys/WebAuthn, a hardware key or a wallet. The protocol does not change: any EIP-191 signer works, and the API lets workshops sign in their own systems.
+* **The demo seed signs for the six organisations** with simulated client keys (registered exactly like browser keys), so the scenario can run in one click.
+* **Demo dates.** The demo battery's events carry their historical dates, but are anchored when the demo runs. In real use each event is anchored when it happens.
 * **One Registry wallet** pays for all transactions (as the Registry is designed); `replace()` is sent with that same key, because only the contract owner may call it.
 * The Registry's `sd` (selective-disclosure) endpoints are not used: in DCAP.Web they currently return the full TAR. VoltPass implements sealed sections with salted digests instead.
+* **No public hosting yet.** Everything runs locally with Docker; the Etherlink Shadownet testnet is supported by configuration.
 
 ## Licence
 

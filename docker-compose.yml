@@ -42,6 +42,8 @@ services:
       REGISTRY_WALLET_KEY: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       DB_PATH: /app/data/voltpass.db
+      EVIDENCE_DIR: /app/data/evidence
+      DEMO_MODE: "${DEMO_MODE:-true}"
       # Tamper lab: the app can reach the Registry's off-chain store to simulate an insider edit
       REGISTRY_DATA_DIR: /registry-data
     volumes:
