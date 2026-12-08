@@ -31,7 +31,7 @@ export const DEMO_BATTERY: IssueInput = {
 /** Full demo scenario: one EV battery, born in Germany, tested twice, imported into Kosovo, tested again. */
 export async function seedDemo() {
   await ensureOrgs();
-  const issued = await issuePassport("cellforge", DEMO_BATTERY);
+  const issued = await issuePassport("cellforge", DEMO_BATTERY, { issuedAt: "2023-03-02T07:00:00Z" });
   const id = issued.tarId;
   await addEvent(id, "cellforge", "INSTALLED", { at: "2023-04-12T09:00:00Z", vin: "XKVP0EV23A0000417", make: "Arta", vehicleModel: "E-Compact 77" });
   await addEvent(id, "tuv-munich", "SOH_TEST", { at: "2024-05-20T10:30:00Z", sohPct: 97.8, remainingKWh: 75.3, cycles: 180, odometerKm: 32100, method: "Full discharge capacity test", reportRef: "ECM-24-0577" });

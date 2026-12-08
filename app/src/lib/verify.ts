@@ -135,7 +135,7 @@ export async function verifyPassport(tarId: string): Promise<Verification> {
 
   const ok = problems.length === 0;
   const summary = ok
-    ? `All ${versions.length} versions match the checksums anchored on-chain; ${events.length} signed events verified.`
+    ? `All ${versions.length} versions match the checksums anchored on-chain; ${events.length} signed events verified`
     : `${problems.length} problem${problems.length > 1 ? "s" : ""} found`;
   return { tarId, ok, summary, latest: latest.data, versions, events, chain, problems, checkedAt };
 }

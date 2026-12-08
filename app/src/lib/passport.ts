@@ -57,12 +57,12 @@ function newPassportId() {
   return "VP-" + Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + Date.now().toString(36).slice(-4).toUpperCase();
 }
 
-export async function issuePassport(manufacturerId: string, input: IssueInput, opts?: { predecessor?: string; extraEvent?: { type: EventType; data: Record<string, unknown> } }) {
+export async function issuePassport(manufacturerId: string, input: IssueInput, opts?: { predecessor?: string; issuedAt?: string; extraEvent?: { type: EventType; data: Record<string, unknown> } }) {
   const { battery: profile } = await ensureProfiles();
   const org = getOrg(manufacturerId);
   const actor = actorOf(org);
   const passportId = newPassportId();
-  const now = new Date().toISOString();
+  const now = opts?.issuedAt ?? new Date().toISOString();
 
   const sealed: SealedRef[] = [
     sealSection(passportId, "composition", "legitimate-interest", input.composition),
