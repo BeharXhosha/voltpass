@@ -42,7 +42,8 @@ Then, in the app:
 4. **Workshop & Customs** → *Sign in as AutoTest EV Prishtina* (demo mode offers one-click sign-in; password `voltpass-demo`) → **Create signing key for this browser** → record a State-of-Health test, optionally with the PDF report attached. The key is generated in your browser and never leaves it; only its address is published as a new version of the organisation's TAR.
 5. **Recycler** → sign in as Rikthim → **Sealed sections → Open**: the section is disclosed and its digest is checked *in your browser* against the anchored one. Signed out, or as a role without access, the request is refused.
 6. **Second life** → sign in as Diell → **Sign both & link passports**: new passport, the original is closed and `replace()` is called on its contract, so it is *frozen on-chain*.
-7. **Scan** reads a passport QR code with the phone camera (or from a photo). **Console** shows every Registry and chain call live. **API** documents the integration API.
+7. The passport page also checks the battery against the **EU Battery Regulation**: recycled content vs. the 2031 minimums (Art. 8), carbon-footprint class (Art. 7) and, after recycling, recovery rates vs. the 2027/2031 targets (Art. 71).
+8. **Scan** reads a passport QR code with the phone camera (or from a photo). **Console** shows every Registry and chain call live. **API** documents the integration API.
 
 To stop: `docker compose down` (add `-v` to wipe the chain, Registry and app data).
 

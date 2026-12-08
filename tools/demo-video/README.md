@@ -1,6 +1,6 @@
 # Automatic demo video
 
-Records the demo with Playwright, adds captions, and lays a free offline text-to-speech voice (Kokoro) over it.
+Animated title cards (slides.html) + the live demo recorded with Playwright (captions, spotlight), cross-fades, a soft synthesized pad and a free offline text-to-speech voice (Kokoro).
 
 ```bash
 # 1. clean stack + demo battery

@@ -4,6 +4,7 @@ import { listPassports } from "@/server/passports";
 import { verifyPassport } from "@/server/clients";
 import { listingAction } from "../actions";
 import { Pill } from "@/components/Badge";
+import { HealthGauge } from "@/components/HealthGauge";
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +48,12 @@ export default async function Market() {
                 </div>
                 <div className="grid h-16 w-16 place-items-center rounded-xl bg-slate-100 text-3xl">🚗</div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-lg bg-slate-50 p-2"><p className="label">Dealer says</p><p className="text-xl font-semibold">{l.claimed_soh} %</p></div>
-                <div className="rounded-lg bg-slate-50 p-2"><p className="label">Passport says</p><p className="text-xl font-semibold">{anchored != null ? `${anchored} %` : "—"}</p></div>
+              <div className="mt-4 flex items-center gap-4">
+                <HealthGauge pct={anchored} size={110} broken={verdict === "red"} />
+                <div className="flex-1 space-y-2 text-sm">
+                  <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"><span className="text-slate-500">Dealer says</span><b className="text-lg">{l.claimed_soh} %</b></div>
+                  <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2"><span className="text-slate-500">Verified passport</span><b className="text-lg">{anchored != null ? `${anchored} %` : "—"}</b></div>
+                </div>
               </div>
               <div className="mt-3 flex items-center justify-between">
                 {verdict === "green" && <Pill tone="green">✔ Claim matches anchored record</Pill>}

@@ -7,6 +7,7 @@ import { SignedForm } from "@/components/client/SignedForm";
 import { resolvePassport } from "@/server/resolve";
 import { verifyPassport } from "@/server/clients";
 import { VerifiedBadge } from "@/components/Badge";
+import { getPassportRow, sealedSectionsFor } from "@/server/passports";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export default async function Recycler({ searchParams }: { searchParams: Promise
   const tarId = await resolvePassport(sp);
   const v = tarId ? await verifyPassport(tarId) : null;
   const p = v?.latest;
+  const row = tarId ? getPassportRow(tarId) : undefined;
+  const composition = row ? sealedSectionsFor(row.passport_id).find((x) => x.section === "composition")?.data : undefined;
   return (
     <div className="space-y-6">
       <Flash error={sp.error} />
@@ -50,6 +53,8 @@ export default async function Recycler({ searchParams }: { searchParams: Promise
                     <div><label className="label">Nickel kg</label><input name="n:recovered.nickel_kg" className="input" defaultValue="36.5" /></div>
                     <div><label className="label">Cobalt kg</label><input name="n:recovered.cobalt_kg" className="input" defaultValue="4.6" /></div>
                     <div><label className="label">Copper kg</label><input name="n:recovered.copper_kg" className="input" defaultValue="28.9" /></div>
+                    {composition && <input type="hidden" name="j:input" value={composition} />}
+                    <p className="text-xs text-slate-500 md:col-span-4">The input masses from the sealed composition are included in your signed record, so recovery rates can be checked against the EU targets without disclosing the composition to the public.</p>
                     <div className="md:col-span-4"><label className="label">Recycling certificate (optional)</label><input type="file" name="evidence" className="input" /></div>
                   </SignedForm>
                 )}

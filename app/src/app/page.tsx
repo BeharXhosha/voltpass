@@ -5,11 +5,27 @@ import { listOrgs } from "@/server/orgs";
 import { seedDemoAction, setupAction } from "./actions";
 import { Submit } from "@/components/Submit";
 import { Flash } from "@/components/Flash";
+import { HealthGauge } from "@/components/HealthGauge";
 import { short } from "@/components/Badge";
 
 export const dynamic = "force-dynamic";
 
 const DEADLINE = new Date("2027-02-18T00:00:00Z");
+
+const STEPS = [
+  { n: "1", icon: "📝", title: "Record", text: "A certified workshop measures the battery's health and signs the result on its own device." },
+  { n: "2", icon: "🔏", title: "Fingerprint", text: "The whole passport version gets a SHA-256 fingerprint. Change one digit and the fingerprint changes." },
+  { n: "3", icon: "⛓️", title: "Anchor", text: "The Compellio Registry stores the version as a TAR and writes its fingerprint into the passport's own smart contract." },
+  { n: "4", icon: "✅", title: "Anyone checks", text: "A buyer scans the QR code. Every version is re-fingerprinted and compared with the chain, not with our server." },
+];
+
+const ROLES = [
+  { href: "/manufacturer", icon: "🏭", who: "Manufacturer", what: "Issues the passport. Composition and dismantling data are sealed.", api: "POST /TAR" },
+  { href: "/service", icon: "🩺", who: "Workshops & customs", what: "Add signed health tests, imports and repairs.", api: "PUT /TAR/{id}" },
+  { href: "/market", icon: "🚗", who: "Buyers & banks", what: "Check a car's battery before paying. Dealer claims are compared live.", api: "GET /TAR/version + getChecksum" },
+  { href: "/second-life", icon: "☀️", who: "Second life", what: "A new passport linked to the old one; the old one is frozen on-chain.", api: "replace()" },
+  { href: "/recycler", icon: "♻️", who: "Recyclers", what: "Open sealed composition data, verified against the anchored digest.", api: "PUT /TAR/{id}" },
+];
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -19,67 +35,143 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const days = Math.max(0, Math.ceil((DEADLINE.getTime() - Date.now()) / 86400000));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <Flash error={sp.error} ok={sp.ok} />
-      <section className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
-        <div className="card border-ink bg-ink text-white">
-          <p className="text-xs uppercase tracking-widest text-green-300">EU Battery Regulation · Art. 77</p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight">Battery passports you can <span className="text-green-300">check</span>, not just read.</h1>
-          <p className="mt-3 text-slate-300">
-            From 18 February 2027 every EV, e-bike and industrial battery sold in the EU needs a digital passport. Its most valuable field,
-            the <b>State of Health</b>, keeps changing for 15 years. VoltPass anchors every version of the passport as a TAR in the Compellio
-            Registry and lets any buyer, workshop or recycler verify it against the blockchain, not against us.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <form action={seedDemoAction}>
-              <Submit className="btn bg-green-500 text-ink hover:bg-green-400" pendingText="Registering 6 versions on-chain…">▶ Run the demo battery</Submit>
-            </form>
-            <Link href="/manufacturer" className="btn-ghost text-ink">Issue a new passport</Link>
+
+      {/* hero */}
+      <section className="anim-rise overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1324] via-[#0f2a2a] to-[#0d3b26] text-white shadow-lg">
+        <div className="grid items-center gap-8 p-8 md:grid-cols-[1.3fr_1fr] md:p-12">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-300">EU Battery Regulation 2023/1542 · Art. 77</p>
+            <h1 className="mt-3 text-4xl font-semibold leading-[1.1] md:text-5xl">
+              Battery passports you can <span className="text-green-300">check</span>,<br />not just read.
+            </h1>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-300">
+              Is that used electric car&apos;s battery really at 96 %? VoltPass records every battery health test as a signed, blockchain-anchored
+              version of the battery&apos;s EU passport, so a buyer can verify it in seconds.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <form action={seedDemoAction}>
+                <Submit className="btn bg-green-400 px-5 py-3 text-base text-ink hover:bg-green-300" pendingText="Anchoring 6 versions on-chain…">▶ Run the demo battery</Submit>
+              </form>
+              <Link href="/scan" className="btn border border-white/20 bg-white/10 px-5 py-3 text-base hover:bg-white/20">📷 Verify a battery</Link>
+            </div>
+          </div>
+          {/* product preview */}
+          <div className="anim-pop mx-auto w-full max-w-sm rounded-2xl bg-white p-5 text-ink shadow-2xl" style={{ animationDelay: "300ms" }}>
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-volt-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-green-800">✓ Verified on-chain</span>
+              <span className="text-xs text-slate-400">6 versions</span>
+            </div>
+            <div className="mt-2 flex items-center gap-4">
+              <HealthGauge pct={86.9} size={120} />
+              <div>
+                <p className="font-semibold">Arta E-Compact 77</p>
+                <p className="text-xs text-slate-500">CellForge P77 · 77 kWh</p>
+                <p className="mt-2 rounded-lg bg-alarm-soft px-2 py-1 text-xs font-semibold text-red-800">Dealer says 96 % ✕</p>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-1">
+              {[1, 2, 3, 4, 5, 6].map((v) => <div key={v} className="anim-pop h-2 flex-1 rounded-full bg-volt" style={{ animationDelay: `${600 + v * 150}ms` }} title={`v${v} matches chain`} />)}
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">Each bar = one passport version matching its smart contract</p>
           </div>
         </div>
-        <div className="card flex flex-col justify-between">
-          <div>
-            <p className="label">Passport becomes mandatory in</p>
-            <p className="text-5xl font-semibold">{days} <span className="text-xl font-normal text-slate-500">days</span></p>
-            <p className="mt-2 text-sm text-slate-600">EV, LMT (e-bike, e-scooter) and industrial batteries &gt; 2 kWh placed on the EU market.</p>
+        <div className="grid border-t border-white/10 text-center md:grid-cols-3">
+          <Stat big={`${days} days`} small="until battery passports are mandatory in the EU (18 Feb 2027)" />
+          <Stat big="30–40 %" small="of a used EV's value is its battery, and its health cannot be checked today" />
+          <Stat big="44,207" small="vehicles imported into Kosovo in 2025, mostly used cars from the EU" />
+        </div>
+      </section>
+
+      {/* how it works */}
+      <section>
+        <p className="label">How it works</p>
+        <h2 className="text-2xl font-semibold">From a workshop test to a fact anyone can check</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <div key={s.n} className="anim-rise card relative" style={{ animationDelay: `${200 + i * 150}ms` }}>
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-xl">{s.icon}</span>
+                <span className="text-lg font-semibold">{s.n}. {s.title}</span>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">{s.text}</p>
+              {i < STEPS.length - 1 && <span className="absolute -right-3 top-1/2 z-10 hidden h-6 w-6 -translate-y-1/2 place-items-center rounded-full bg-volt text-xs font-bold text-white md:grid">→</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* regulation data */}
+      <section>
+        <p className="label">What the EU Battery Regulation demands</p>
+        <h2 className="text-2xl font-semibold">Every number below has to be provable, for 15 years</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="card">
+            <p className="text-sm font-semibold text-slate-500">Art. 77 · Battery passport</p>
+            <p className="mt-1 text-3xl font-semibold">18 Feb 2027</p>
+            <p className="mt-2 text-sm text-slate-600">Mandatory for every EV battery, light-means-of-transport battery (e-bikes, e-scooters) and industrial battery above 2 kWh placed on the EU market. Reachable by QR code.</p>
           </div>
-          <div className="mt-4 space-y-1 text-xs text-slate-500">
-            <p>Battery Passport profile TAR: {profiles.battery ? <span className="mono">{short(profiles.battery)}</span> : "not registered yet"}</p>
-            <p>Organisations registered: {orgs.filter((o) => o.tar_id).length} / 6</p>
-            {!profiles.battery && (
-              <form action={setupAction} className="pt-2">
-                <Submit className="btn-ghost" pendingText="Registering…">Register profiles & organisations</Submit>
-              </form>
-            )}
+          <div className="card">
+            <p className="text-sm font-semibold text-slate-500">Art. 8 · Recycled content in new batteries, from 2031</p>
+            <div className="mt-3 space-y-2">
+              {[["Cobalt", 16], ["Lithium", 6], ["Nickel", 6], ["Lead", 85]].map(([m, v]) => (
+                <div key={m} className="flex items-center gap-3 text-sm">
+                  <span className="w-16 text-slate-600">{m}</span>
+                  <div className="h-2.5 flex-1 rounded-full bg-slate-100"><div className="anim-bar h-2.5 rounded-full bg-volt" style={{ width: `${v}%` }} /></div>
+                  <b className="w-10 text-right">{v} %</b>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="card">
+            <p className="text-sm font-semibold text-slate-500">Art. 71 · Material recovery by recyclers</p>
+            <div className="mt-3 space-y-2">
+              {[["Lithium", 50, 80], ["Cobalt", 90, 95], ["Nickel", 90, 95], ["Copper", 90, 95]].map(([m, a, b]) => (
+                <div key={m as string} className="flex items-center gap-3 text-sm">
+                  <span className="w-16 text-slate-600">{m}</span>
+                  <div className="relative h-2.5 flex-1 rounded-full bg-slate-100">
+                    <div className="anim-bar absolute h-2.5 rounded-full bg-green-200" style={{ width: `${b}%` }} />
+                    <div className="anim-bar absolute h-2.5 rounded-full bg-volt" style={{ width: `${a}%` }} />
+                  </div>
+                  <b className="w-16 text-right">{a}→{b} %</b>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">End-2027 → end-2031 targets</p>
           </div>
         </div>
       </section>
 
+      {/* roles */}
       <section>
-        <h2 className="h2 mb-3">One battery, six readers, one source of truth</h2>
-        <div className="grid gap-3 md:grid-cols-5">
-          {[
-            ["1", "Manufacturer", "Issues the passport: chemistry, capacity, carbon footprint, recycled content, sealed composition.", "/manufacturer", "POST /TAR"],
-            ["2", "Workshop & Customs", "Add signed State-of-Health tests, import and repairs. Each one is a new anchored version.", "/service", "PUT /TAR/{id}"],
-            ["3", "Buyer", "Scans the QR. Every version is re-hashed and compared with the TAR contract. Dealer claims are checked.", "/market", "GET /TAR/version + getChecksum"],
-            ["4", "Second life", "A new passport linked to the original. The original is frozen on-chain with DCAPv2.replace().", "/second-life", "POST + PUT + replace()"],
-            ["5", "Recycler", "Opens the sealed composition, checks it against the anchored digest, logs recovered materials.", "/recycler", "PUT /TAR/{id}"],
-          ].map(([n, t, d, href, api]) => (
-            <Link key={n} href={href} className="card block transition hover:border-slate-400">
-              <p className="text-xs font-semibold text-volt">STEP {n}</p>
-              <p className="font-semibold">{t}</p>
-              <p className="mt-1 text-sm text-slate-600">{d}</p>
-              <p className="mono mt-3 text-slate-400">{api}</p>
+        <p className="label">One battery, many readers, one source of truth</p>
+        <h2 className="text-2xl font-semibold">Follow a battery through its whole life</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-5">
+          {ROLES.map((r) => (
+            <Link key={r.href} href={r.href} className="card group block transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md">
+              <span className="text-3xl">{r.icon}</span>
+              <p className="mt-2 font-semibold group-hover:text-green-700">{r.who}</p>
+              <p className="mt-1 text-sm text-slate-600">{r.what}</p>
+              <p className="mono mt-3 text-slate-400">{r.api}</p>
             </Link>
           ))}
         </div>
       </section>
 
+      {/* passports */}
       <section className="card">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="h2">Passports</h2>
-          <span className="text-xs text-slate-500">{passports.length} registered</span>
+          <h2 className="h2">Passports on this node</h2>
+          <span className="text-xs text-slate-500">
+            {passports.length} passports · {orgs.filter((o) => o.tar_id).length} organisations · profile {profiles.battery ? <span className="mono">{short(profiles.battery, 16, 6)}</span> : "not registered"}
+          </span>
         </div>
+        {!profiles.battery && (
+          <form action={setupAction} className="mb-3">
+            <Submit className="btn-ghost" pendingText="Registering…">Register profiles & organisations</Submit>
+          </form>
+        )}
         {passports.length === 0 ? (
           <p className="text-sm text-slate-500">No passports yet. Run the demo battery or issue one.</p>
         ) : (
@@ -100,6 +192,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           </table>
         )}
       </section>
+    </div>
+  );
+}
+
+function Stat({ big, small }: { big: string; small: string }) {
+  return (
+    <div className="border-white/10 px-6 py-5 md:border-l md:first:border-l-0">
+      <p className="text-2xl font-semibold text-green-300">{big}</p>
+      <p className="mt-1 text-xs text-slate-400">{small}</p>
     </div>
   );
 }

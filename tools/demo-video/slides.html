@@ -1,0 +1,135 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:720px;overflow:hidden;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;
+ background:radial-gradient(1200px 600px at 80% 110%,#0d3b26 0%,transparent 60%),radial-gradient(900px 500px at 0% 0%,#13213d 0%,transparent 60%),#0b1324}
+.slide{display:none;position:absolute;inset:0;padding:70px 90px}
+.on{display:block}
+.r{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.r.v{opacity:1;transform:none}
+.kicker{font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:#86efac;font-weight:700}
+h1{font-size:76px;line-height:1.04;font-weight:700;letter-spacing:-.02em}
+h2{font-size:46px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.g{color:#4ade80}
+.logo{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:16px;background:#fff;color:#0b1324;font-size:36px}
+.muted{color:#94a3b8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:46px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:28px}
+.stat b{display:block;font-size:46px;color:#4ade80;letter-spacing:-.02em}
+.stat span{font-size:19px;color:#cbd5e1;line-height:1.35;display:block;margin-top:8px}
+.quote{margin-top:44px;font-size:34px;font-weight:600}
+.quote s{color:#f87171;text-decoration:none;border-bottom:4px solid #f87171}
+.flow{display:flex;align-items:stretch;gap:14px;margin-top:56px}
+.node{flex:1;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);border-radius:20px;padding:20px 16px;text-align:center;min-height:178px}
+.node .i{font-size:40px}
+.node b{display:block;font-size:20px;margin-top:8px}
+.node small{display:block;font-size:14px;color:#94a3b8;margin-top:6px;line-height:1.35}
+.node code{display:inline-block;margin-top:8px;font-size:13px;color:#86efac;background:rgba(74,222,128,.12);padding:3px 8px;border-radius:7px}
+.node.hot{border-color:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.15)}
+.arrow{align-self:center;font-size:30px;color:#4ade80;font-weight:700}
+.back{margin-top:34px;display:flex;align-items:center;gap:18px;font-size:24px;background:rgba(74,222,128,.1);border:1.5px solid rgba(74,222,128,.4);border-radius:18px;padding:18px 26px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:38px}
+.box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:28px 30px}
+.box h3{font-size:16px;letter-spacing:.18em;text-transform:uppercase;color:#86efac;margin-bottom:14px}
+.box li{list-style:none;font-size:21px;line-height:1.45;margin:6px 0;color:#e2e8f0}
+.box li::before{content:"→ ";color:#4ade80;font-weight:700}
+.tag{margin-top:34px;font-size:30px;font-weight:700}
+</style></head><body>
+
+<section class="slide" id="title">
+  <div style="height:100%;display:flex;flex-direction:column;justify-content:center">
+    <div class="r"><span class="logo">⚡</span></div>
+    <p class="kicker r" style="margin-top:26px">BlockJump Open Innovation 2026 · Challenge 2 · Digital Product Passports</p>
+    <h1 class="r" style="margin-top:16px">VoltPass</h1>
+    <h2 class="r" style="margin-top:10px;font-weight:600;color:#cbd5e1">Battery passports you can <span class="g">check</span>, not just read.</h2>
+    <p class="r muted" style="margin-top:26px;font-size:20px">Built on the Compellio Registry · TARs anchored on-chain</p>
+  </div>
+</section>
+
+<section class="slide" id="problem">
+  <p class="kicker r">The problem</p>
+  <h2 class="r" style="margin-top:12px">The most valuable number in a used EV<br>is the one nobody can verify.</h2>
+  <div class="stats">
+    <div class="stat r"><b>18 Feb 2027</b><span>EU battery passport becomes mandatory (Regulation 2023/1542, Art. 77)</span></div>
+    <div class="stat r"><b>30–40 %</b><span>of a used electric car's value is its battery</span></div>
+    <div class="stat r"><b data-count="44207">44,207</b><span>vehicles imported into Kosovo in 2025, mostly used from the EU</span></div>
+  </div>
+  <p class="quote r">Listing: “Battery <s>96 %</s>” · Who can prove it?</p>
+</section>
+
+<section class="slide" id="how">
+  <p class="kicker r">How VoltPass works</p>
+  <h2 class="r" style="margin-top:12px">Every record becomes a fact anyone can check</h2>
+  <div class="flow">
+    <div class="node r"><div class="i">🩺</div><b>Workshop signs</b><small>health test signed on its own device</small><code>EIP-191</code></div>
+    <div class="arrow r">→</div>
+    <div class="node r"><div class="i">📄</div><b>New passport version</b><small>canonical JSON (JCS)</small><code>v7</code></div>
+    <div class="arrow r">→</div>
+    <div class="node r"><div class="i">🔏</div><b>Fingerprint</b><small>change one digit, it changes</small><code>SHA-256</code></div>
+    <div class="arrow r">→</div>
+    <div class="node r hot"><div class="i">🗂️</div><b>Compellio Registry</b><small>stored as a TAR version</small><code>PUT /TAR/{id}</code></div>
+    <div class="arrow r">→</div>
+    <div class="node r hot"><div class="i">⛓️</div><b>Smart contract</b><small>one DCAPv2 contract per passport</small><code>getChecksum(v)</code></div>
+  </div>
+  <div class="back r">📱 <span><b>Any buyer</b> scans the QR, recomputes every fingerprint and compares it with the chain: <span class="g">not with our server.</span></span></div>
+</section>
+
+
+<section class="slide" id="attack">
+  <p class="kicker r" style="color:#fca5a5">The attack</p>
+  <h2 class="r" style="margin-top:12px">An insider edits the stored passport</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:46px">
+    <div class="box r" style="font-family:ui-monospace,Menlo,monospace;font-size:24px;line-height:1.7">
+      <h3 style="font-family:ui-sans-serif,system-ui">Registry storage (off-chain JSON)</h3>
+      "stateOfHealth": {<br>&nbsp;&nbsp;"pct": <span id="soh" style="padding:2px 8px;border-radius:8px;transition:all .4s">86.9</span><br>}
+    </div>
+    <div class="r" style="display:flex;flex-direction:column;gap:16px;font-family:ui-monospace,Menlo,monospace">
+      <div class="box"><h3 style="font-family:ui-sans-serif,system-ui">Fingerprint of the data now</h3><div id="fp" style="font-size:30px;color:#4ade80;transition:color .4s">0x9a7adfdd41b7…</div></div>
+      <div class="box"><h3 style="font-family:ui-sans-serif,system-ui">Fingerprint in the smart contract</h3><div style="font-size:30px;color:#4ade80">0x9a7adfdd41b7… 🔒</div></div>
+    </div>
+  </div>
+  <p id="verdict" class="tag" style="opacity:0;transition:opacity .5s;color:#f87171">✕ Fingerprints differ → passport marked TAMPERED for every reader</p>
+</section>
+
+<section class="slide" id="close">
+  <p class="kicker r">From PoC to adoption</p>
+  <h2 class="r" style="margin-top:12px">Ready for a pilot in Kosovo</h2>
+  <div class="cols">
+    <div class="box r"><h3>Pilot · 3 months</h3><ul>
+      <li>1 diagnostic workshop, 2 used-EV dealers</li>
+      <li>50 vehicles, then Etherlink mainnet</li>
+      <li>€20–30 per verified battery certificate</li>
+      <li>Workshops resell the anchored test</li></ul></div>
+    <div class="box r"><h3>Built to be used</h3><ul>
+      <li>Keys stay on each organisation's device</li>
+      <li>REST API + OpenAPI for workshop benches</li>
+      <li>Stand-alone CLI verifier</li>
+      <li>42 automated tests · docker compose up</li></ul></div>
+  </div>
+  <p class="tag r">⚡ VoltPass · battery passports you can <span class="g">check</span>, not just read.</p>
+</section>
+
+<script>
+const q = new URLSearchParams(location.search);
+const s = document.getElementById(q.get("s")); s.classList.add("on");
+const els = [...s.querySelectorAll(".r")]; const d = Number(q.get("d") || 6) * 1000;
+const span = Math.min(d * 0.7, els.length * 900);
+els.forEach((e, i) => setTimeout(() => e.classList.add("v"), 150 + (i * span) / els.length));
+
+document.querySelectorAll("[data-count]").forEach((el) => {
+  const to = Number(el.dataset.count); const t0 = performance.now() + 1800;
+  const tick = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / 1600)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString("en-US"); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+if (q.get("s") === "attack") {
+  const soh = document.getElementById("soh"), fp = document.getElementById("fp"), v = document.getElementById("verdict");
+  setTimeout(() => { soh.textContent = "96"; soh.style.background = "#7f1d1d"; soh.style.color = "#fecaca"; }, d * 0.3);
+  setTimeout(() => {
+    const hex = "0123456789abcdef"; let n = 0;
+    const iv = setInterval(() => { fp.textContent = "0x" + Array.from({ length: 12 }, () => hex[Math.floor(Math.random() * 16)]).join("") + "…"; fp.style.color = "#f87171"; if (++n > 14) { clearInterval(iv); fp.textContent = "0x41c2e07b9d13…"; } }, 70);
+  }, d * 0.42);
+  setTimeout(() => { v.style.opacity = 1; }, d * 0.66);
+}
+</script>
+</body></html>

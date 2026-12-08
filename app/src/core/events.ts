@@ -49,6 +49,10 @@ export function applyEvent(passport: BatteryPassport, event: PassportEvent): Bat
     case "SOH_TEST":
       p.stateOfHealth = { pct: Number(d.sohPct), measuredAt: event.at, by: event.actor.name, cycles: Number(d.cycles ?? 0) };
       break;
+    case "REPURPOSED_FROM":
+      // the repurposer assesses the battery's health when it starts its second life (Art. 14)
+      p.stateOfHealth = { pct: Number(d.sohAtRepurposingPct), measuredAt: event.at, by: event.actor.name, cycles: 0 };
+      break;
     case "INSTALLED":
       p.vehicle = { vin: String(d.vin), make: String(d.make), model: String(d.vehicleModel) };
       break;

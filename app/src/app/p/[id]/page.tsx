@@ -2,7 +2,10 @@ import Link from "next/link";
 import { verifyPassport } from "@/server/clients";
 import { getDb } from "@/server/db";
 import { config } from "@/server/config";
-import { VerifiedBadge, Pill, short } from "@/components/Badge";
+import { Pill, short } from "@/components/Badge";
+import { HealthGauge } from "@/components/HealthGauge";
+import { ChainBlocks } from "@/components/ChainBlocks";
+import { Compliance } from "@/components/Compliance";
 import { SohChart } from "@/components/SohChart";
 import { Qr } from "@/components/Qr";
 import { SealedSections } from "@/components/SealedSections";
@@ -10,9 +13,9 @@ import { SealedSections } from "@/components/SealedSections";
 export const dynamic = "force-dynamic";
 
 const EVENT_LABEL: Record<string, string> = {
-  ISSUED: "Passport issued",
+  ISSUED: "Made and passport issued",
   INSTALLED: "Installed in vehicle",
-  SOH_TEST: "State-of-Health test",
+  SOH_TEST: "Battery health test",
   EXPORTED: "Exported",
   IMPORTED: "Imported (customs)",
   REPAIR: "Repair",
@@ -42,99 +45,137 @@ export default async function PassportPage({ params, searchParams }: { params: P
   const claimMismatch = listing && anchoredSoh != null && v.ok && Math.abs(listing.claimed_soh - anchoredSoh) >= 2;
   const url = `${config.publicUrl}/p/${encodeURIComponent(tarId)}`;
 
+  const lastTest = p.stateOfHealth;
+  const recycled = p.events.find((e) => e.type === "RECYCLED")?.data as { recovered?: Record<string, number>; input?: Record<string, number> } | undefined;
+  const brokenAt = v.versions.find((x) => !x.matchesChain)?.version;
+
   return (
     <div className="space-y-6">
-      {/* verdict banner */}
-      <section className={`rounded-2xl border p-5 ${v.ok ? "border-green-200 bg-volt-soft" : "border-red-300 bg-alarm-soft"}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      {sp.just && <div className="rounded-xl border border-green-200 bg-volt-soft px-4 py-2 text-sm text-green-900">✔ Signed and anchored as version {v.versions.length} in the Compellio Registry.</div>}
+
+      {/* ---------------- verdict hero ---------------- */}
+      <section className={`anim-rise overflow-hidden rounded-3xl text-white shadow-lg ${v.ok ? "bg-gradient-to-br from-[#0b1324] via-[#0f2a2a] to-[#0d3b26]" : "bg-gradient-to-br from-[#2a0b0b] via-[#3b0d0d] to-[#5b1010]"}`}>
+        <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
+          <div className="mx-auto rounded-full bg-white/5 p-2 text-white">
+            <HealthGauge pct={anchoredSoh} broken={!v.ok} />
+          </div>
           <div>
-            <p className={`text-xs font-semibold uppercase tracking-widest ${v.ok ? "text-green-700" : "text-red-700"}`}>
-              {v.ok ? "Trusted" : "Do not trust this passport"}
+            <div className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-widest ${v.ok ? "anim-pulse bg-green-400/15 text-green-300" : "anim-alarm bg-red-400/20 text-red-200"}`}>
+              {v.ok ? "✓ Verified on-chain · trust this passport" : "✕ Tampered · do not trust this passport"}
+            </div>
+            <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">{p.battery.model}</h1>
+            <p className="mt-1 text-sm text-slate-300">
+              {p.vehicle ? <>{p.vehicle.make} {p.vehicle.model} · VIN <span className="font-mono">{p.vehicle.vin}</span> · </> : null}
+              Passport {p.passportId} · <span className="capitalize">{p.status}</span>
             </p>
-            <h1 className="mt-1 text-2xl font-semibold">{v.ok ? "Every version matches the blockchain" : "This passport was changed after it was anchored"}</h1>
-            <p className="mt-1 text-sm text-slate-700">{v.summary}. Checked {new Date(v.checkedAt).toLocaleString("en-GB")}.</p>
-            {!v.ok && (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-900">
-                {v.problems.map((x) => <li key={x}>{x}</li>)}
-              </ul>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-200">
+              {v.ok ? (
+                lastTest ? <>Battery health <b className="text-white">{anchoredSoh} %</b>, measured {lastTest.measuredAt.slice(0, 10)} by <b className="text-white">{lastTest.by}</b>. All {v.versions.length} versions of this passport match the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
+                : <>All {v.versions.length} versions of this passport match the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
+              ) : (
+                <>Version {brokenAt ?? "?"} was changed after it was anchored on the blockchain. The data the Registry returns no longer matches its smart contract, so nothing on this page can be relied on.</>
+              )}
+            </p>
+            {listing && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <span className="rounded-xl bg-white/10 px-3 py-2">Dealer claims <b className="text-lg">{listing.claimed_soh} %</b></span>
+                <span className="text-slate-400">vs</span>
+                <span className="rounded-xl bg-white/10 px-3 py-2">Verified record <b className="text-lg">{anchoredSoh ?? "—"} %</b></span>
+                {claimMismatch && <span className="anim-pop rounded-xl bg-red-500/90 px-3 py-2 font-semibold">⚠ Claim is {Math.round((listing.claimed_soh - anchoredSoh!) * 10) / 10} points too high</span>}
+                {v.ok && !claimMismatch && <span className="rounded-xl bg-green-500/90 px-3 py-2 font-semibold">✓ Claim matches</span>}
+              </div>
             )}
           </div>
-          <VerifiedBadge ok={v.ok} size="lg" />
+          <div className="hidden text-center md:block">
+            <div className="rounded-2xl bg-white p-2"><Qr value={url} size={128} /></div>
+            <p className="mt-2 text-[11px] text-slate-400">Scan to verify</p>
+          </div>
         </div>
+        {!v.ok && (
+          <ul className="space-y-1 border-t border-white/10 bg-black/20 px-8 py-4 text-sm text-red-100">
+            {v.problems.map((x) => <li key={x}>• {x}</li>)}
+          </ul>
+        )}
       </section>
 
-      {sp.just && <p className="text-sm text-slate-500">✔ Last action ({sp.just}) anchored as version {v.versions.length}.</p>}
+      {/* ---------------- key facts ---------------- */}
+      <section className="anim-rise grid grid-cols-2 gap-3 md:grid-cols-4" style={{ animationDelay: "150ms" }}>
+        <Fact icon="🔋" k="Capacity" v={`${p.battery.ratedCapacityKWh} kWh`} sub={lastTest && p.status === "original" ? `${Math.round((p.battery.ratedCapacityKWh * (anchoredSoh ?? 100)) / 10) / 10} kWh usable today` : p.status === "original" ? p.battery.category : "usable capacity of this product"} />
+        <Fact icon="⚗️" k="Chemistry" v={p.battery.chemistry} sub={`${p.battery.weightKg} kg`} />
+        <Fact icon="🌍" k="Carbon footprint" v={`${p.carbonFootprint.kgCO2ePerKWh} kg CO₂e/kWh`} sub={`Performance class ${p.carbonFootprint.performanceClass}`} />
+        <Fact icon="♻️" k="Recycled content" v={`Co ${p.recycledContent.cobaltPct}% · Li ${p.recycledContent.lithiumPct}% · Ni ${p.recycledContent.nickelPct}%`} sub={`Made by ${p.manufacturer.name}`} />
+      </section>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          {/* identity */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          {/* ---------------- proof chain ---------------- */}
           <section className="card">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="h1">{p.battery.model}</h2>
-              <Pill tone={p.status === "original" ? "blue" : p.status === "recycled" ? "slate" : "amber"}>{p.status}</Pill>
-              <Pill>{p.battery.category}</Pill>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="h2">Proof on the blockchain</h2>
+                <p className="text-sm text-slate-500">
+                  Each block is one version of the passport (a TAR version in the Compellio Registry). Its fingerprint is recomputed now and compared with
+                  the one stored in the TAR smart contract.
+                </p>
+              </div>
+              <a className="btn-ghost px-3 py-1.5 text-xs" href={`/api/v1/passports/${encodeURIComponent(tarId)}/verify`}>Verification JSON</a>
             </div>
-            <p className="mt-1 text-sm text-slate-600">
-              Passport <b>{p.passportId}</b> · serial <span className="mono">{p.battery.serial}</span>
-              {p.vehicle && <> · VIN <span className="mono">{p.vehicle.vin}</span> ({p.vehicle.make} {p.vehicle.model})</>}
-            </p>
-            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-              <Fact k="State of Health" v={anchoredSoh != null ? `${anchoredSoh} %` : "—"} big />
-              <Fact k="Rated capacity" v={`${p.battery.ratedCapacityKWh} kWh`} />
-              <Fact k="Chemistry" v={p.battery.chemistry} />
-              <Fact k="Carbon footprint" v={`${p.carbonFootprint.kgCO2ePerKWh} kg CO₂e/kWh · class ${p.carbonFootprint.performanceClass}`} />
-              <Fact k="Manufacturer" v={p.manufacturer.name} />
-              <Fact k="Made in" v={`${p.battery.manufacturingPlace}, ${p.battery.manufacturedAt}`} />
-              <Fact k="Recycled content" v={`Co ${p.recycledContent.cobaltPct}% · Li ${p.recycledContent.lithiumPct}% · Ni ${p.recycledContent.nickelPct}%`} />
-              <Fact k="Expected life" v={`${p.battery.expectedLifetimeCycles} cycles`} />
-            </dl>
+            <div className="mt-4"><ChainBlocks versions={v.versions} /></div>
+            <details className="mt-3 text-xs">
+              <summary className="cursor-pointer text-slate-500 hover:text-ink">Technical details: SHA-256(JCS(payload)) vs getChecksum(v-1)</summary>
+              <p className="mt-2 text-slate-500">Contract <span className="mono">{v.chain?.address}</span> on chain {v.chain?.chainId} · {v.chain?.totalVersions} versions on-chain · owner <span className="mono">{v.chain ? short(v.chain.owner, 8, 4) : "?"}</span></p>
+              <table className="mt-2 w-full">
+                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">v</th><th>Recomputed from data</th><th>Anchored on-chain</th><th /></tr></thead>
+                <tbody className="font-mono">
+                  {v.versions.map((x) => (
+                    <tr key={x.version} className="border-t border-slate-100">
+                      <td className="py-1.5">{x.version}</td>
+                      <td className={x.matchesChain ? "" : "text-red-700"}>{short(x.recomputed, 14, 8)}</td>
+                      <td>{x.onChain ? short(x.onChain, 14, 8) : "— none —"}</td>
+                      <td>{x.matchesChain ? "✔" : "✖"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           </section>
 
-          {/* dealer claim check */}
-          {listing && (
-            <section className={`card ${claimMismatch ? "border-red-300" : ""}`}>
-              <p className="label">Market listing · {listing.dealer}</p>
-              <p className="font-medium">{listing.title} · €{listing.price_eur.toLocaleString("en-GB")}</p>
-              {claimMismatch ? (
-                <p className="mt-2 rounded-lg bg-alarm-soft px-3 py-2 text-sm text-red-900">
-                  ✖ The listing claims <b>{listing.claimed_soh} %</b> battery health. The last anchored test ({p.stateOfHealth?.by}, {p.stateOfHealth?.measuredAt.slice(0, 10)}) says <b>{anchoredSoh} %</b>.
-                </p>
-              ) : v.ok ? (
-                <p className="mt-2 rounded-lg bg-volt-soft px-3 py-2 text-sm text-green-900">✔ The claimed {listing.claimed_soh} % matches the anchored record.</p>
-              ) : (
-                <p className="mt-2 rounded-lg bg-alarm-soft px-3 py-2 text-sm text-red-900">✖ The record itself fails verification, so no claim based on it can be trusted.</p>
-              )}
-            </section>
-          )}
-
-          {/* SoH chart */}
+          {/* ---------------- health over time ---------------- */}
           <section className="card">
-            <h2 className="h2">State of Health over time</h2>
-            <p className="mb-3 text-sm text-slate-500">Each point is a signed test anchored as its own TAR version. Red = the version no longer matches the chain.</p>
+            <h2 className="h2">Battery health over time</h2>
+            <p className="mb-2 text-sm text-slate-500">Every point is a signed test by a certified workshop. Red = that record no longer matches the chain.</p>
             <SohChart points={sohPoints} claim={listing?.claimed_soh ?? null} />
           </section>
 
-          {/* timeline */}
+          <Compliance p={p} recovered={recycled?.recovered} composition={recycled?.input} />
+
+          {/* ---------------- journey ---------------- */}
           <section className="card">
-            <h2 className="h2 mb-3">Lifecycle · {p.events.length} signed events</h2>
-            <ol className="relative space-y-4 border-l border-slate-200 pl-6">
+            <h2 className="h2 mb-4">Life of this battery · {p.events.length} signed records</h2>
+            <ol className="relative space-y-5 pl-10">
+              <span className="absolute bottom-2 left-[15px] top-2 w-0.5 bg-slate-200" />
               {p.events.map((e) => {
                 const ev = v.events.find((x) => x.seq === e.seq);
                 const ver = v.versions.find((x) => x.version === e.seq);
+                const ok = ver?.matchesChain && ev?.signatureValid;
                 return (
-                  <li key={e.seq}>
-                    <span className={`absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full ${ver?.matchesChain && ev?.signatureValid ? "bg-volt" : "bg-alarm"}`} />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{EVENT_LABEL[e.type] ?? e.type}</span>
-                      <span className="text-xs text-slate-500">{e.at.slice(0, 10)}</span>
-                      <Pill tone="slate">v{e.seq}</Pill>
-                      {ev?.signatureValid ? <Pill tone="green">signed by {e.actor.name}</Pill> : <Pill tone="red">signature invalid</Pill>}
+                  <li key={e.seq} className="relative">
+                    <span className={`absolute -left-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-white text-base ${ok ? "border-green-400" : "border-red-500"}`}>{EVENT_ICON[e.type] ?? "•"}</span>
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-semibold">{EVENT_LABEL[e.type] ?? e.type}</span>
+                      <span className="text-sm text-slate-500">{fmtDate(e.at)}</span>
+                    </div>
+                    <p className="text-sm text-slate-700">{describe(e.type, e.data)}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">{e.actor.country}</span>
+                      <span className="text-slate-600">{e.actor.name}</span>
+                      {ev?.signatureValid ? <Pill tone="green">✓ signed</Pill> : <Pill tone="red">signature invalid</Pill>}
+                      <Pill tone="slate">version {e.seq}</Pill>
                       {ver && !ver.matchesChain && <Pill tone="red">changed after anchoring</Pill>}
                     </div>
-                    <p className="mt-1 text-sm text-slate-600">{describe(e.type, e.data)}</p>
                     {Array.isArray(e.data.evidence) && (e.data.evidence as { name: string; url: string; sha256: string; size: number }[]).map((f) => (
-                      <a key={f.sha256} href={f.url} className="mt-1 inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-blue-700 hover:underline" title={`SHA-256 ${f.sha256} (signed and anchored)`}>
-                        📎 {f.name} · {Math.max(1, Math.round(f.size / 1024))} KB · <span className="mono text-slate-500">{f.sha256.slice(0, 10)}…</span>
+                      <a key={f.sha256} href={f.url} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-blue-700 hover:underline" title={`SHA-256 ${f.sha256} (signed and anchored)`}>
+                        📎 {f.name} · {Math.max(1, Math.round(f.size / 1024))} KB · <span className="font-mono text-slate-500">sha256 {f.sha256.slice(2, 10)}…</span>
                       </a>
                     ))}
                   </li>
@@ -142,77 +183,57 @@ export default async function PassportPage({ params, searchParams }: { params: P
               })}
             </ol>
           </section>
-
-          {/* versions */}
-          <section className="card overflow-x-auto">
-            <h2 className="h2">Proof: every version against its smart contract</h2>
-            <p className="mb-3 text-sm text-slate-500">
-              Recomputed = SHA-256(JCS(payload)) of what the Registry returns now. On-chain = <span className="mono">getChecksum(v-1)</span> read
-              directly from the TAR contract at <span className="mono">{v.chain?.address}</span> (chain {v.chain?.chainId}).
-            </p>
-            <table className="w-full text-xs">
-              <thead className="text-left uppercase text-slate-500">
-                <tr><th className="py-1">v</th><th>Event</th><th>Recomputed from data</th><th>Anchored on-chain</th><th></th></tr>
-              </thead>
-              <tbody className="font-mono">
-                {v.versions.map((x) => (
-                  <tr key={x.version} className="border-t border-slate-100">
-                    <td className="py-1.5">{x.version}</td>
-                    <td className="font-sans">{x.newEvents.join(", ")}</td>
-                    <td className={x.matchesChain ? "" : "text-red-700"}>{short(x.recomputed, 12, 8)}</td>
-                    <td>{x.onChain ? short(x.onChain, 12, 8) : "— none —"}</td>
-                    <td>{x.matchesChain ? "✔" : "✖"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
         </div>
 
-        {/* sidebar */}
+        {/* ---------------- sidebar ---------------- */}
         <aside className="space-y-6">
-          <section className="card text-center">
-            <Qr value={url} size={180} />
-            <p className="mt-2 text-xs text-slate-500">Scan to verify this battery</p>
-          </section>
+          {(p.links.predecessor || p.links.successor || v.chain?.transferred) && (
+            <section className="card space-y-2 text-sm">
+              <p className="label">Linked passports</p>
+              {p.links.predecessor && (
+                <Link className="block rounded-xl border border-slate-200 p-3 hover:border-slate-400" href={`/p/${encodeURIComponent(p.links.predecessor)}`}>
+                  <span className="text-xs text-slate-500">← First life</span><br /><span className="mono">{short(p.links.predecessor)}</span>
+                </Link>
+              )}
+              {p.links.successor && (
+                <Link className="block rounded-xl border border-slate-200 p-3 hover:border-slate-400" href={`/p/${encodeURIComponent(p.links.successor)}`}>
+                  <span className="text-xs text-slate-500">Second life →</span><br /><span className="mono">{short(p.links.successor)}</span>
+                </Link>
+              )}
+              {v.chain?.transferred && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">🔒 <b>Frozen on-chain.</b> DCAPv2 <span className="font-mono">replace()</span> set its successor; nobody can add versions any more.</p>}
+            </section>
+          )}
+          <SealedSections tarId={tarId} sealed={p.sealed} />
           <section className="card space-y-2 text-sm">
-            <p className="label">TAR (Compellio Registry)</p>
+            <p className="label">Compellio Registry</p>
             <p className="mono">{tarId}</p>
-            <p className="text-xs text-slate-500">
-              {v.versions.length} versions · contract owner <span className="mono">{v.chain ? short(v.chain.owner, 8, 4) : "?"}</span>
-            </p>
+            <p className="text-xs text-slate-500">{v.versions.length} versions · checked {new Date(v.checkedAt).toLocaleString("en-GB")}</p>
             <div className="flex flex-wrap gap-2 pt-1">
-              <a className="btn-ghost px-2 py-1 text-xs" href={`/api/v1/passports/${encodeURIComponent(tarId)}/verify`}>Verification JSON</a>
               <a className="btn-ghost px-2 py-1 text-xs" href={`/api/tar/${encodeURIComponent(tarId)}`} target="_blank">Raw TAR</a>
               {v.chain?.chainId === 127823 && (
                 <a className="btn-ghost px-2 py-1 text-xs" href={`https://shadownet.explorer.etherlink.com/address/${v.chain.address}`} target="_blank">Etherlink explorer</a>
               )}
             </div>
+            <div className="pt-2 md:hidden"><Qr value={url} size={140} /></div>
           </section>
-          {(p.links.predecessor || p.links.successor || v.chain?.transferred) && (
-            <section className="card space-y-2 text-sm">
-              <p className="label">Linked passports (DCAPv2)</p>
-              {p.links.predecessor && (
-                <p>← Previous life: <Link className="mono text-blue-700 hover:underline" href={`/p/${encodeURIComponent(p.links.predecessor)}`}>{short(p.links.predecessor)}</Link></p>
-              )}
-              {p.links.successor && (
-                <p>→ Next life: <Link className="mono text-blue-700 hover:underline" href={`/p/${encodeURIComponent(p.links.successor)}`}>{short(p.links.successor)}</Link></p>
-              )}
-              {v.chain?.transferred && <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">🔒 Frozen on-chain: <span className="mono">successor()</span> is set, further versions revert.</p>}
-            </section>
-          )}
-          <SealedSections tarId={tarId} sealed={p.sealed} />
         </aside>
       </div>
     </div>
   );
 }
 
-function Fact({ k, v, big }: { k: string; v: string; big?: boolean }) {
+const EVENT_ICON: Record<string, string> = {
+  ISSUED: "🏭", INSTALLED: "🚗", SOH_TEST: "🩺", EXPORTED: "📤", IMPORTED: "🛃", REPAIR: "🔧", REPURPOSED: "🔁", REPURPOSED_FROM: "☀️", RECYCLED: "♻️",
+};
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function Fact({ icon, k, v, sub }: { icon: string; k: string; v: string; sub?: string }) {
   return (
-    <div>
-      <dt className="label">{k}</dt>
-      <dd className={big ? "text-2xl font-semibold" : "font-medium"}>{v}</dd>
+    <div className="card !p-4">
+      <p className="label">{icon} {k}</p>
+      <p className="font-semibold leading-snug">{v}</p>
+      {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
     </div>
   );
 }

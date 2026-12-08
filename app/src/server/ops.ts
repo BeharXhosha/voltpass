@@ -203,7 +203,7 @@ export async function commit(org: OrgAccount, opId: string, signature: string): 
   const event = checkSignature(org, state.draft, signature);
 
   if (state.kind === "issue") {
-    const passport = { ...state.passport, events: [event] } as BatteryPassport;
+    const passport = applyEvent({ ...state.passport, events: [] } as BatteryPassport, event);
     const tar = await registry.create(passport, `${event.type} ${passport.passportId}`);
     indexPassport({ passport_id: passport.passportId, tar_id: tar.id, serial: passport.battery.serial, model: passport.battery.model, vin: null });
     done(opId);

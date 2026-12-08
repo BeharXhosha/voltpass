@@ -62,6 +62,8 @@ export const EventDataSchemas = {
   RECYCLED: z.object({
     process: nonEmpty,
     recovered: z.record(z.number().nonnegative()),
+    /** Input masses of the battery (from the sealed composition the recycler is entitled to read), for recovery rates. */
+    input: z.record(z.number().nonnegative()).optional(),
     evidence: z.array(EvidenceSchema).max(5).optional(),
   }),
   ISSUED: z.object({ note: z.string().max(200) }),

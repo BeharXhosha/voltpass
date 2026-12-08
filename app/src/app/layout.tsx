@@ -16,7 +16,6 @@ const NAV = [
   { href: "/market", label: "Buyer" },
   { href: "/second-life", label: "Second life" },
   { href: "/recycler", label: "Recycler" },
-  { href: "/scan", label: "Scan" },
   { href: "/console", label: "Console" },
   { href: "/developers", label: "API" },
 ];
@@ -40,6 +39,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               ))}
             </nav>
             <RegistryStatus />
+            <Link href="/scan" className="btn hidden bg-volt px-3 py-1.5 text-xs hover:bg-green-700 sm:inline-flex">📷 Verify a battery</Link>
             {org ? (
               <div className="flex items-center gap-2 text-xs">
                 <Link href="/account" className="rounded-md bg-slate-100 px-2 py-1 font-medium hover:bg-slate-200" title={org.role}>{org.name.split(" ").slice(0, 2).join(" ")}</Link>
