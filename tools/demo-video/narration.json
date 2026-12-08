@@ -1,0 +1,42 @@
+[
+ {
+  "id": "intro",
+  "cap": "EU Battery Regulation \u00b7 passport mandatory from 18 Feb 2027",
+  "text": "From February 2027, every electric vehicle battery sold in the European Union needs a digital passport. In Kosovo, most electric cars are imported used, and a listing that says battery ninety-six percent is impossible to check. VoltPass makes it checkable."
+ },
+ {
+  "id": "market",
+  "cap": "A dealer claims 96 % battery health",
+  "text": "Here, a dealer claims ninety-six percent."
+ },
+ {
+  "id": "passport",
+  "cap": "Every version verified against its TAR smart contract",
+  "text": "The buyer scans the QR code. VoltPass reads every version of the passport from the Compellio Registry. The manufacturer issued it, a Munich workshop, Kosovo customs and a Prishtina workshop each added a signed record, anchored as a new TAR version. For every version, VoltPass recomputes the SHA-256 checksum and compares it with the one stored in the TAR smart contract. The last anchored test says eighty-six point nine percent. Not ninety-six."
+ },
+ {
+  "id": "tamper",
+  "cap": "Tamper lab: an insider edits the Registry's stored JSON",
+  "text": "Now an attack. Someone with access to the Registry server rewrites the stored health to ninety-six. Nothing on-chain changes, so every reader immediately sees that the passport was changed after anchoring."
+ },
+ {
+  "id": "workshop",
+  "cap": "Signed on the workshop's own device \u00b7 Organization TAR",
+  "text": "Every write is signed on the writer's own device. The workshop's key is created in the browser, and only its address is published in the workshop's organization TAR. The test report's hash is signed with the test, and the result is anchored as a new version."
+ },
+ {
+  "id": "secondlife",
+  "cap": "Second life \u00b7 DCAPv2 replace() freezes the original",
+  "text": "A solar installer gives the battery a second life: a new passport linked to the original, as Article seventy-seven requires. The original contract is frozen on-chain."
+ },
+ {
+  "id": "recycler",
+  "cap": "Sealed sections \u00b7 Annex XIII access levels",
+  "text": "Recyclers open the sealed composition, and their browser checks it against the digest the manufacturer anchored."
+ },
+ {
+  "id": "outro",
+  "cap": "VoltPass \u00b7 battery passports you can check, not just read",
+  "text": "An open API for workshop benches, a command line verifier, and automated tests. VoltPass: battery passports you can check, not just read."
+ }
+]
