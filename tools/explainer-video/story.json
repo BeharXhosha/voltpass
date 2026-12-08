@@ -1,0 +1,74 @@
+[
+ {
+  "id": "hook",
+  "lines": [
+   "Arben is buying a used electric car in Prishtina.",
+   "The dealer says the battery is at ninety-six percent.",
+   "But can he trust that number?"
+  ]
+ },
+ {
+  "id": "stakes",
+  "lines": [
+   "The battery is up to forty percent of the car's value.",
+   "Kosovo imports tens of thousands of used cars a year, with no battery history.",
+   "And from February twenty twenty-seven, the EU requires a digital passport for every electric vehicle battery."
+  ]
+ },
+ {
+  "id": "problem",
+  "lines": [
+   "Today, battery data is scattered across companies, and a number in a database can be quietly rewritten."
+  ]
+ },
+ {
+  "id": "idea",
+  "lines": [
+   "VoltPass gives every battery one passport that follows it for life.",
+   "Each organisation that handles it adds a signed record: factory, workshop, customs, second life and recycler."
+  ]
+ },
+ {
+  "id": "how",
+  "lines": [
+   "Here is how it works. A workshop tests the battery and signs the result with its own key.",
+   "VoltPass fingerprints the new version and registers it in the Compellio Registry as a tokenised asset record.",
+   "The fingerprint goes into the passport's own smart contract, and every version stays readable."
+  ]
+ },
+ {
+  "id": "app",
+  "lines": [
+   "When Arben scans the QR code, he sees the verified health: eighty-six point nine percent, measured last month by an independent workshop.",
+   "The dealer's claim is nine points too high."
+  ]
+ },
+ {
+  "id": "tamper",
+  "lines": [
+   "What if someone edits the database?",
+   "The fingerprint no longer matches the one on the chain, and the passport turns red.",
+   "The blockchain does not make a claim true. It makes every change visible."
+  ]
+ },
+ {
+  "id": "life",
+  "lines": [
+   "When the battery moves into home solar storage, a new passport is linked to the old one, and the old contract is frozen.",
+   "At the end of its life, the recycler's signed record shows recovery rates against the EU targets."
+  ]
+ },
+ {
+  "id": "built",
+  "lines": [
+   "It all runs today on the Compellio Registry, with forty-two automated tests."
+  ]
+ },
+ {
+  "id": "pilot",
+  "lines": [
+   "Our pilot starts in Kosovo: one diagnostic workshop, two dealers and fifty cars, at about twenty-five euros per verified certificate.",
+   "VoltPass. Battery history you can verify."
+  ]
+ }
+]

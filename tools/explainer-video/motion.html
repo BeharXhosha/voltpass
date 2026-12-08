@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script src="timing.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#070c18;font-family:Inter,"Noto Color Emoji",sans-serif;color:#e8eef9}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 700px at 20% 10%,#12305a55,transparent 70%),radial-gradient(1000px 700px at 90% 100%,#0f4d3a44,transparent 70%),#070c18}
+#grid{position:absolute;inset:-80px;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:80px 80px}
+.scene{position:absolute;inset:0;visibility:hidden}
+.abs{position:absolute}
+.disp{font-family:"Inter Display",Inter,sans-serif}
+.mono{font-family:"JetBrains Mono",monospace}
+.g{color:#4ade80}.r{color:#f87171}.a{color:#fbbf24}.m{color:#8da2c4}
+.kicker{font:700 22px Inter;letter-spacing:.18em;text-transform:uppercase;color:#4ade80}
+.h1{font:800 76px/1.05 "Inter Display";letter-spacing:-.02em}
+.h2{font:800 54px/1.1 "Inter Display";letter-spacing:-.01em}
+.card{background:linear-gradient(180deg,#111c33,#0d162a);border:1px solid #23324f;border-radius:28px;box-shadow:0 30px 80px #0008}
+.chip{display:inline-flex;align-items:center;gap:12px;background:#111c33;border:1px solid #2a3b5e;border-radius:999px;padding:12px 24px;font:600 26px Inter}
+#cap{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);max-width:1560px;text-align:center;font:600 33px/1.35 Inter;color:#fff;background:rgba(7,12,24,.78);border:1px solid #ffffff1a;padding:14px 30px;border-radius:18px;z-index:50}
+#brand{position:absolute;left:56px;top:44px;display:flex;align-items:center;gap:14px;font:800 30px "Inter Display";z-index:40;opacity:0}
+.bolt{display:grid;place-items:center;background:#4ade80;color:#06210f;border-radius:14px;font-weight:900}
+#chapter{position:absolute;right:56px;top:50px;font:600 22px Inter;color:#8da2c4;letter-spacing:.08em;z-index:40}
+#chapter b{color:#4ade80;margin-right:10px}
+.frame{border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 40px 120px #000b;border:1px solid #2a3b5e}
+.frame .bar{height:44px;background:#e9edf3;display:flex;align-items:center;gap:9px;padding:0 18px}
+.frame .bar i{width:13px;height:13px;border-radius:50%;background:#cbd5e1;display:block}
+.frame .bar span{margin-left:18px;flex:1;background:#fff;border-radius:8px;height:26px;font:500 15px/26px Inter;color:#64748b;padding:0 14px}
+.phone{width:430px;height:880px;border-radius:64px;background:#0b0f19;padding:16px;box-shadow:0 50px 120px #000c,0 0 0 3px #2a3b5e}
+.phone .scr{width:100%;height:100%;border-radius:50px;overflow:hidden;position:relative;background:#f8fafc}
+.node{width:170px;text-align:center}
+.node .ic{width:120px;height:120px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:#111c33;border:3px solid #2a3b5e}
+.node .lb{font:700 24px Inter}
+.node .sg{margin-top:6px;font:600 18px Inter;color:#4ade80;opacity:0}
+.blk{width:170px;height:150px;border-radius:20px;border:3px solid #4ade80;background:#0d2a1d;padding:16px 18px}
+.blk .v{font:800 28px "Inter Display";color:#4ade80}
+.blk .t{font:600 19px Inter;margin-top:4px}
+.blk .h{font:500 16px "JetBrains Mono";color:#8da2c4;margin-top:10px}
+.api{font:600 24px "JetBrains Mono";background:#0a1222;border:1px solid #2a3b5e;border-radius:12px;padding:10px 16px;display:inline-block}
+.api b{color:#4ade80;margin-right:10px}
+.bar-row{margin-bottom:34px}
+.bar-row .top{display:flex;justify-content:space-between;font:700 30px Inter;margin-bottom:12px}
+.track{position:relative;height:26px;border-radius:13px;background:#1b2741}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:13px;background:linear-gradient(90deg,#16a34a,#4ade80);width:0}
+.mk{position:absolute;top:-8px;bottom:-8px;width:5px;border-radius:3px;background:#e8eef9}
+.tile{width:520px;height:150px;display:flex;align-items:center;gap:26px;padding:0 34px}
+.tile .ck{width:64px;height:64px;border-radius:50%;background:#4ade80;color:#06210f;display:grid;place-items:center;font:900 36px Inter;flex:none}
+.tile .tx{font:700 30px/1.2 Inter}
+.tile .tx small{display:block;font:500 21px Inter;color:#8da2c4;margin-top:4px}
+.stat{width:380px;height:250px;padding:34px;text-align:left}
+.stat .n{font:800 92px/1 "Inter Display";color:#4ade80}
+.stat .l{font:600 27px/1.25 Inter;margin-top:14px}
+.word{display:inline-block;opacity:0}
+</style></head>
+<body>
+<div id="bg"></div><div id="grid"></div>
+<div id="brand"><div class="bolt" style="width:48px;height:48px;font-size:28px">⚡</div>VoltPass</div>
+<div id="chapter"></div>
+
+<!-- 1 HOOK -->
+<div class="scene" id="hook">
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <g fill="#0e1830" id="city">
+      <rect x="40" y="430" width="150" height="370"/><rect x="210" y="350" width="110" height="450"/><rect x="340" y="480" width="170" height="320"/>
+      <rect x="1390" y="380" width="140" height="420"/><rect x="1550" y="300" width="120" height="500"/><rect x="1690" y="460" width="190" height="340"/>
+      <rect x="530" y="560" width="120" height="240"/><rect x="1260" y="540" width="110" height="260"/>
+    </g>
+    <g fill="#fde68a" opacity=".22">
+      <rect x="70" y="470" width="22" height="22"/><rect x="120" y="530" width="22" height="22"/><rect x="240" y="400" width="22" height="22"/><rect x="1420" y="430" width="22" height="22"/><rect x="1590" y="360" width="22" height="22"/><rect x="1730" y="520" width="22" height="22"/><rect x="380" y="520" width="22" height="22"/>
+    </g>
+    <rect x="0" y="800" width="1920" height="6" fill="#23324f"/>
+  </svg>
+  <div class="chip abs" id="arben" style="left:96px;top:150px">👤 Arben · buying a used EV in Prishtina</div>
+  <div class="abs" id="car" style="left:580px;top:500px;width:760px;height:300px">
+    <svg width="760" height="300" viewBox="0 0 760 300">
+      <path id="body" d="M40,210 Q40,170 90,160 L210,150 Q280,90 360,82 L520,82 Q590,86 650,150 L710,165 Q740,172 740,205 L740,225 Q740,235 728,235 L52,235 Q40,235 40,225 Z" fill="#dbe4f3" stroke="#e8eef9" stroke-width="3"/>
+      <path id="win" d="M235,150 Q295,100 365,96 L505,96 Q565,100 615,150 Z" fill="#1c2b47"/>
+      <rect id="pillar" x="418" y="96" width="9" height="56" fill="#dbe4f3"/>
+      <ellipse cx="722" cy="190" rx="14" ry="9" fill="#fef08a"/>
+      <g id="pack" opacity="0"><rect x="150" y="196" width="470" height="30" rx="7" fill="#14532d" stroke="#4ade80" stroke-width="3"/>
+        <g stroke="#4ade80" stroke-width="2" opacity=".7"><line x1="209" y1="196" x2="209" y2="226"/><line x1="268" y1="196" x2="268" y2="226"/><line x1="327" y1="196" x2="327" y2="226"/><line x1="386" y1="196" x2="386" y2="226"/><line x1="445" y1="196" x2="445" y2="226"/><line x1="504" y1="196" x2="504" y2="226"/><line x1="563" y1="196" x2="563" y2="226"/></g></g>
+      <g id="w1" transform="translate(190 238)"><circle r="52" fill="#0b1324"/><circle r="30" fill="#8da2c4"/><g class="spk" stroke="#0b1324" stroke-width="6"><line x1="-28" y1="0" x2="28" y2="0"/><line x1="0" y1="-28" x2="0" y2="28"/></g></g>
+      <g id="w2" transform="translate(590 238)"><circle r="52" fill="#0b1324"/><circle r="30" fill="#8da2c4"/><g class="spk" stroke="#0b1324" stroke-width="6"><line x1="-28" y1="0" x2="28" y2="0"/><line x1="0" y1="-28" x2="0" y2="28"/></g></g>
+    </svg>
+  </div>
+  <div class="abs card" id="tag" style="left:1240px;top:300px;padding:22px 34px;transform-origin:50% 0">
+    <div class="m" style="font:600 22px Inter">Used EV · 2023 · 61,000 km</div>
+    <div class="disp" style="font:800 64px 'Inter Display'">€18,900</div>
+  </div>
+  <div class="abs" id="bubble" style="left:360px;top:300px;background:#fbbf24;color:#1f1300;border-radius:30px;padding:22px 34px;font:800 42px 'Inter Display';transform-origin:80% 100%">
+    🧑‍💼 “Battery at 96 %!”
+  </div>
+  <div class="abs disp" id="packlbl" style="left:0;width:1920px;top:850px;text-align:center;font:800 40px 'Inter Display';opacity:0"><span class="g">Battery pack</span> · 96 % <span id="qq" class="a" style="display:inline-block">?</span></div>
+  <div class="abs disp" id="trust" style="left:0;width:1920px;top:150px;text-align:center;font:800 88px 'Inter Display';opacity:0">Can he trust that number<span class="a">?</span></div>
+</div>
+
+<!-- 2 STAKES -->
+<div class="scene" id="stakes">
+  <div class="abs kicker" style="left:120px;top:150px">Why it matters</div>
+  <div class="abs card" id="st1" style="left:120px;top:230px;width:520px;height:560px;padding:40px;text-align:center">
+    <svg width="300" height="300" viewBox="0 0 300 300" style="display:block;margin:0 auto"><circle cx="150" cy="150" r="115" fill="none" stroke="#1b2741" stroke-width="40"/>
+      <circle id="donut" cx="150" cy="150" r="115" fill="none" stroke="#4ade80" stroke-width="40" stroke-dasharray="722.6" stroke-dashoffset="722.6" transform="rotate(-90 150 150)" stroke-linecap="butt"/>
+      <text x="150" y="150" text-anchor="middle" dominant-baseline="central" font-family="Inter Display" font-weight="800" font-size="76" fill="#fff"><tspan id="pct">0</tspan>%</text></svg>
+    <div style="font:700 34px/1.25 Inter;margin-top:30px">of a used EV's value<br>can be <span class="g">the battery</span></div>
+  </div>
+  <div class="abs card" id="st2" style="left:700px;top:230px;width:520px;height:560px;padding:40px;text-align:center">
+    <div id="cars" style="height:300px;display:grid;grid-template-columns:repeat(5,1fr);align-content:center;gap:14px;font-size:56px"></div>
+    <div style="font:700 34px/1.25 Inter;margin-top:30px">Tens of thousands of<br>used cars into Kosovo <span class="m">/ year</span></div>
+    <div class="r" id="norec" style="font:800 30px Inter;margin-top:16px;opacity:0">✕ no battery history</div>
+  </div>
+  <div class="abs card" id="st3" style="left:1280px;top:230px;width:520px;height:560px;padding:40px;text-align:center">
+    <div style="position:relative;width:300px;height:300px;margin:0 auto;border-radius:50%;background:#1d3a8a" id="eu"></div>
+    <div class="disp" style="font:800 52px 'Inter Display';margin-top:26px">18 Feb 2027</div>
+    <div style="font:600 26px/1.3 Inter;margin-top:8px">EU battery passport <span class="g">mandatory</span><br><span class="m">Reg. (EU) 2023/1542 · Art. 77</span></div>
+  </div>
+</div>
+
+<!-- 3 PROBLEM -->
+<div class="scene" id="problem">
+  <div class="abs kicker" style="left:120px;top:150px">The problem today</div>
+  <div class="abs" style="left:120px;top:220px;width:1680px;height:300px">
+    <div class="abs card silo" style="left:0;top:0;width:460px;height:230px;padding:34px"><div style="font-size:60px">🏭</div><div style="font:700 32px Inter;margin-top:10px">Manufacturer</div><div class="m" style="font:500 24px Inter">PDF datasheet</div></div>
+    <div class="abs card silo" style="left:610px;top:0;width:460px;height:230px;padding:34px"><div style="font-size:60px">🔧</div><div style="font:700 32px Inter;margin-top:10px">Workshop</div><div class="m" style="font:500 24px Inter">paper test report</div></div>
+    <div class="abs card silo" style="left:1220px;top:0;width:460px;height:230px;padding:34px"><div style="font-size:60px">🛃</div><div style="font:700 32px Inter;margin-top:10px">Customs</div><div class="m" style="font:500 24px Inter">own database</div></div>
+    <div class="abs r brk" style="left:500px;top:80px;font:800 60px Inter">✕</div><div class="abs r brk" style="left:1110px;top:80px;font:800 60px Inter">✕</div>
+  </div>
+  <div class="abs card" id="db" style="left:360px;top:560px;width:1200px;padding:0;overflow:hidden">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;background:#16223d;font:700 24px Inter;color:#8da2c4;padding:20px 36px"><div>VIN</div><div>Battery health</div><div>Last edit</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;font:600 34px 'JetBrains Mono';padding:26px 36px;align-items:center"><div>XKVP0EV…0417</div><div><span id="dbv" style="padding:4px 12px;border-radius:10px">86.9 %</span><span id="caret" style="display:inline-block;width:4px;height:38px;background:#fff;vertical-align:middle;opacity:0"></span></div><div class="m" id="who">2026-11-21</div></div>
+  </div>
+  <div class="abs disp r" id="notrace" style="left:0;width:1920px;top:820px;text-align:center;font:800 46px 'Inter Display';opacity:0">Changed. No trace. No alert.</div>
+</div>
+
+<!-- 4 IDEA -->
+<div class="scene" id="idea">
+  <div class="abs" id="logo" style="left:760px;top:300px;width:400px;text-align:center">
+    <div class="bolt" id="logobolt" style="width:190px;height:190px;margin:0 auto;border-radius:48px;font-size:110px;box-shadow:0 0 120px #4ade8066">⚡</div>
+    <div class="disp" style="font:800 92px 'Inter Display';margin-top:26px">VoltPass</div>
+  </div>
+  <div class="abs disp" id="tagline" style="left:0;width:1920px;top:760px;text-align:center;font:700 46px 'Inter Display'">One battery · <span class="g">one passport</span> · for life</div>
+  <div class="abs" id="ring" style="left:0;top:0;width:1920px;height:1080px;opacity:0">
+    <svg class="abs" width="1920" height="1080"><circle cx="960" cy="500" r="300" fill="none" stroke="#23324f" stroke-width="4" stroke-dasharray="10 12"/>
+      <circle id="ringp" cx="960" cy="500" r="300" fill="none" stroke="#4ade80" stroke-width="6" stroke-dasharray="1885" stroke-dashoffset="1885" transform="rotate(-90 960 500)"/></svg>
+    <div class="abs" id="dot" style="left:944px;top:184px;width:32px;height:32px;border-radius:50%;background:#4ade80;box-shadow:0 0 30px #4ade80"></div>
+  </div>
+</div>
+
+<!-- 5 HOW -->
+<div class="scene" id="how">
+  <div class="abs kicker" style="left:100px;top:140px">How it works</div>
+  <div class="abs card" id="hA" style="left:100px;top:200px;width:440px;height:400px;padding:34px">
+    <div style="font:700 22px Inter;color:#8da2c4">🔧 WORKSHOP TEST</div>
+    <div style="font:700 30px Inter;margin-top:16px">AutoTest EV Prishtina</div>
+    <div class="disp g" style="font:800 74px 'Inter Display';margin-top:8px">86.9 %</div>
+    <div class="m" style="font:500 22px/1.5 Inter">State of Health · 2026-11-21<br>📎 test-report.pdf (hashed)</div>
+    <div class="abs" id="stamp" style="right:24px;bottom:26px;border:4px solid #4ade80;color:#4ade80;border-radius:14px;padding:8px 16px;font:800 24px Inter;transform:rotate(-8deg)">✍ SIGNED · own key</div>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <path id="ar1" d="M550 400 L640 400" stroke="#4ade80" stroke-width="5" fill="none" stroke-dasharray="90" stroke-dashoffset="90"/>
+    <path id="ar2" d="M1020 400 L1150 400" stroke="#4ade80" stroke-width="5" fill="none" stroke-dasharray="130" stroke-dashoffset="130"/>
+    <path id="ar3" d="M1480 610 L1480 700" stroke="#4ade80" stroke-width="5" fill="none" stroke-dasharray="90" stroke-dashoffset="90"/>
+  </svg>
+  <div class="abs card" id="hB" style="left:650px;top:200px;width:360px;height:400px;padding:30px">
+    <div style="font:700 22px Inter;color:#8da2c4">{ } PASSPORT v6</div>
+    <pre class="mono" style="font:500 19px/1.6 'JetBrains Mono';margin-top:14px;color:#c7d2e6">{
+ "battery": "CellForge P77",
+ "events": [ …,
+  { "type": "SOH_TEST",
+    "soh": <span class="g">86.9</span>,
+    "sig": "0x4f1c…" }
+ ]
+}</pre>
+  </div>
+  <div class="abs" id="hHash" style="left:1020px;top:430px;width:150px;text-align:center"><div style="font:700 20px Inter;color:#8da2c4">SHA-256</div></div>
+  <div class="abs card" id="hC" style="left:1160px;top:200px;width:660px;height:400px;padding:34px;border-color:#4ade8088">
+    <div style="font:700 22px Inter;color:#8da2c4">🏛 COMPELLIO REGISTRY</div>
+    <div style="font:700 28px Inter;margin-top:12px">TAR · Tokenised Asset Record</div>
+    <div class="mono" style="font:500 22px 'JetBrains Mono';margin-top:12px">fingerprint <span class="g" id="hash">0x0000000000000000</span></div>
+    <div style="display:grid;gap:12px;margin-top:22px">
+      <div class="api"><b>POST</b>/api/v1/TAR</div><div class="api"><b>PUT</b>/api/v1/TAR/{id}</div><div class="api"><b>GET</b>/api/v1/TAR/version/{id}:{n}</div>
+    </div>
+  </div>
+  <div class="abs" id="hD" style="left:100px;top:700px;width:1720px">
+    <div style="font:700 22px Inter;color:#8da2c4;margin-bottom:18px">⛓ THE PASSPORT'S OWN SMART CONTRACT (DCAPv2) · getChecksum(version)</div>
+    <div style="display:flex;gap:20px;align-items:center" id="blks"></div>
+  </div>
+</div>
+
+<!-- 6 APP -->
+<div class="scene" id="app">
+  <div class="abs" id="qrbox" style="left:200px;top:250px;width:420px;height:420px;background:#fff;border-radius:30px;padding:30px;box-shadow:0 40px 100px #000a">
+    <img src="shots/qr.png" style="width:100%;height:100%;image-rendering:pixelated">
+    <div id="laser" class="abs" style="left:16px;right:16px;top:30px;height:6px;background:#4ade80;box-shadow:0 0 24px 6px #4ade80aa;border-radius:3px"></div>
+  </div>
+  <div class="abs phone" id="phone" style="left:200px;top:110px">
+    <div class="scr"><img id="phimg" src="shots/phone-long.png" style="width:100%;display:block"></div>
+  </div>
+  <div class="abs" id="callouts" style="left:760px;top:170px;width:1000px">
+    <div class="kicker">What Arben sees after scanning</div>
+    <div class="card co" style="margin-top:28px;padding:30px 36px;display:flex;align-items:center;gap:30px"><div class="disp g" style="font:800 84px 'Inter Display'">86.9 %</div><div style="font:600 30px/1.3 Inter">verified battery health<br><span class="m">State of Health</span></div></div>
+    <div class="card co" style="margin-top:22px;padding:26px 36px;font:600 29px/1.35 Inter">🔧 Measured <b>21 Nov 2026</b> by <b>AutoTest EV Prishtina</b><br><span class="m">an independent workshop · signed with its key</span></div>
+    <div class="card co" style="margin-top:22px;padding:26px 36px;font:600 29px Inter">⛓ <span class="g">6 / 6</span> versions match the blockchain</div>
+  </div>
+  <div class="abs card" id="cmp" style="left:760px;top:250px;width:1000px;padding:46px;opacity:0">
+    <div class="kicker" style="margin-bottom:34px">Claim vs. verified record</div>
+    <div class="bar-row"><div class="top"><span>🧑‍💼 Dealer's claim</span><span class="a">96 %</span></div><div class="track"><div class="fill" id="f1" style="background:linear-gradient(90deg,#b45309,#fbbf24)"></div></div></div>
+    <div class="bar-row"><div class="top"><span>✅ Verified record</span><span class="g">86.9 %</span></div><div class="track"><div class="fill" id="f2"></div></div></div>
+    <div id="badge" style="display:inline-block;margin-top:6px;background:#dc2626;color:#fff;border-radius:16px;padding:16px 28px;font:800 36px Inter">⚠ Claim is 9.1 points too high</div>
+  </div>
+</div>
+
+<!-- 7 TAMPER -->
+<div class="scene" id="tamper">
+  <div class="abs kicker r" style="left:120px;top:150px;color:#f87171">Attack test · insider edit</div>
+  <div class="abs card" id="tA" style="left:120px;top:230px;width:560px;height:330px;padding:34px">
+    <div style="font:700 22px Inter;color:#8da2c4">🗄 OFF-CHAIN STORAGE (Registry)</div>
+    <pre class="mono" style="font:500 30px/1.6 'JetBrains Mono';margin-top:20px">"type": "SOH_TEST",
+"soh": <span id="tv" class="g" style="padding:2px 10px;border-radius:8px">86.9</span></pre>
+    <div class="abs" id="hacker" style="right:30px;bottom:24px;font-size:84px">🕵️</div>
+  </div>
+  <div class="abs card" id="tB" style="left:740px;top:230px;width:520px;height:330px;padding:34px">
+    <div style="font:700 22px Inter;color:#8da2c4">RECOMPUTED FINGERPRINT</div>
+    <div class="mono r" id="th1" style="font:600 34px 'JetBrains Mono';margin-top:40px">0x9724cacfed3b</div>
+  </div>
+  <div class="abs disp r" id="neq" style="left:1262px;top:330px;width:80px;text-align:center;font:900 96px 'Inter Display';opacity:0">≠</div>
+  <div class="abs card" id="tC" style="left:1340px;top:230px;width:460px;height:330px;padding:34px;border-color:#4ade8088">
+    <div style="font:700 22px Inter;color:#8da2c4">⛓ ON-CHAIN · v6</div>
+    <div class="mono g" style="font:600 34px 'JetBrains Mono';margin-top:40px">0x9724cacfed3b</div>
+    <div class="m" style="font:500 22px Inter;margin-top:20px">cannot be changed</div>
+  </div>
+  <div class="abs frame" id="tShot" style="left:360px;top:600px;width:1200px;box-shadow:0 0 0 4px #dc2626,0 0 120px #dc262688">
+    <div class="bar"><i></i><i></i><i></i><span>localhost:3000/p/urn:tar:eip155:…</span></div>
+    <img src="shots/tampered.png" style="width:100%;display:block">
+  </div>
+  <div class="abs" id="tMsg" style="inset:0;background:#070c18f2;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0">
+    <div class="disp" id="msg1" style="font:800 74px 'Inter Display'"></div>
+    <div class="disp g" id="msg2" style="font:800 74px 'Inter Display';margin-top:18px"></div>
+  </div>
+</div>
+
+<!-- 8 LIFE -->
+<div class="scene" id="life">
+  <div id="lifeA" class="abs" style="inset:0">
+    <div class="abs kicker" style="left:120px;top:150px">Second life</div>
+    <div class="abs" style="left:150px;top:300px;font-size:170px" id="lcar">🚗</div>
+    <svg class="abs" style="left:0;top:0" width="1920" height="1080"><path id="arc" d="M330 380 Q 760 120 1170 360" stroke="#4ade80" stroke-width="5" stroke-dasharray="14 12" fill="none" opacity=".7"/></svg>
+    <div class="abs" id="lbat" style="left:300px;top:340px;font-size:72px">🔋</div>
+    <div class="abs" style="left:1180px;top:250px;font-size:170px" id="lhouse">🏠<span style="font-size:90px;position:absolute;left:120px;top:-40px">☀️</span></div>
+    <div class="abs card" id="pA" style="left:200px;top:600px;width:640px;padding:30px 36px">
+      <div style="font:700 22px Inter;color:#8da2c4">PASSPORT #1 · EV PACK</div>
+      <div style="font:700 32px Inter;margin-top:8px">CellForge P77 · original</div>
+      <div id="frz" style="margin-top:16px;display:inline-block;background:#1e293b;border:2px solid #94a3b8;border-radius:12px;padding:8px 16px;font:700 24px Inter;opacity:0">🔒 Frozen on-chain · replace()</div>
+    </div>
+    <svg class="abs" style="left:0;top:0" width="1920" height="1080"><path id="lk" d="M840 690 L1080 690" stroke="#4ade80" stroke-width="6" fill="none" stroke-dasharray="240" stroke-dashoffset="240"/></svg>
+    <div class="abs g" id="lklbl" style="left:870px;top:640px;font:700 22px Inter;opacity:0">successor →</div>
+    <div class="abs card" id="pB" style="left:1080px;top:600px;width:640px;padding:30px 36px;border-color:#4ade8088">
+      <div style="font:700 22px Inter;color:#8da2c4">PASSPORT #2 · HOME STORAGE</div>
+      <div style="font:700 32px Inter;margin-top:8px">Diell Home 60 · second life</div>
+      <div class="g" style="margin-top:16px;font:700 24px Inter">🔗 linked to passport #1</div>
+    </div>
+  </div>
+  <div id="lifeB" class="abs" style="inset:0;opacity:0">
+    <div class="abs kicker" style="left:160px;top:150px">♻ End of life · recycling</div>
+    <div class="abs h2" style="left:160px;top:200px">Recovery rates vs. EU targets <span class="m" style="font-size:34px">(Art. 71)</span></div>
+    <div class="abs" style="left:160px;top:330px;width:1600px" id="rbars"></div>
+    <div class="abs m" style="left:160px;top:880px;font:500 24px Inter">▮ markers = EU targets for end-2027 and end-2031 · values from the recycler's signed record (demo data)</div>
+  </div>
+</div>
+
+<!-- 9 BUILT -->
+<div class="scene" id="built">
+  <div class="abs kicker" style="left:120px;top:150px">Working today · open source</div>
+  <div class="abs h2" style="left:120px;top:200px">Not a mock-up. A working proof of concept.</div>
+  <div class="abs" id="tiles" style="left:120px;top:330px;width:1680px;display:grid;grid-template-columns:repeat(3,520px);gap:40px 60px"></div>
+</div>
+
+<!-- 10 PILOT -->
+<div class="scene" id="pilot">
+  <div id="pilA" class="abs" style="inset:0">
+    <div class="abs kicker" style="left:120px;top:150px">Plan to adoption</div>
+    <div class="abs h2" style="left:120px;top:200px">Pilot in Kosovo, then the region</div>
+    <div class="abs" style="left:120px;top:330px;display:flex;gap:56px" id="stats"></div>
+    <div class="abs" style="left:120px;top:660px;width:1680px;height:200px">
+      <div class="abs" style="left:0;right:0;top:40px;height:8px;background:#23324f;border-radius:4px"></div>
+      <div class="abs" id="tlfill" style="left:0;width:0;top:40px;height:8px;background:#4ade80;border-radius:4px"></div>
+      <div class="abs tlp" style="left:0;top:0;width:420px"><div style="width:88px;height:88px;border-radius:50%;background:#4ade80;display:grid;place-items:center;font-size:40px">🇽🇰</div><div style="font:700 28px Inter;margin-top:14px">2027 · Kosovo pilot</div><div class="m" style="font:500 22px Inter">3 months · success = price gap verified vs. not</div></div>
+      <div class="abs tlp" style="left:640px;top:0;width:420px"><div style="width:88px;height:88px;border-radius:50%;background:#1d3a8a;display:grid;place-items:center;font-size:40px">🇪🇺</div><div style="font:700 28px Inter;margin-top:14px">18 Feb 2027 · EU passports</div><div class="m" style="font:500 22px Inter">same data model, Annex XIII fields</div></div>
+      <div class="abs tlp" style="left:1280px;top:0;width:420px"><div style="width:88px;height:88px;border-radius:50%;background:#111c33;border:3px solid #4ade80;display:grid;place-items:center;font-size:40px">🌍</div><div style="font:700 28px Inter;margin-top:14px">Next · Western Balkans</div><div class="m" style="font:500 22px Inter">dealers, leasing, recyclers</div></div>
+    </div>
+  </div>
+  <div id="endc" class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;padding-bottom:80px">
+    <div class="bolt" id="endbolt" style="width:170px;height:170px;border-radius:44px;font-size:100px;box-shadow:0 0 140px #4ade8077">⚡</div>
+    <div class="disp" style="font:800 120px 'Inter Display';margin-top:30px">VoltPass</div>
+    <div class="disp" style="font:700 52px 'Inter Display';margin-top:8px">Battery history <span class="g">you can verify.</span></div>
+    <div class="m" style="font:500 26px Inter;margin-top:46px">Built on the Compellio Registry · BlockJump Open Innovation Challenge 2</div>
+    <div class="m" style="font:500 20px Inter;margin-top:12px;opacity:.7">All organisations, vehicles and measurements shown are fictional demo data.</div>
+  </div>
+</div>
+
+<div id="cap" style="opacity:0"></div>
+
+<script>
+const tl = gsap.timeline({ paused: true });
+const S = Object.fromEntries(TIMING.map((s) => [s.id, s]));
+const ST = (id) => S[id].start, EN = (id) => S[id].end, L = (id, i) => S[id].lines[i].t;
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const dyn = [];
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+function count(el, a, b, t0, d, fmt = (v) => Math.round(v)) { dyn.push((t) => (el.textContent = fmt(a + (b - a) * eo(clamp((t - t0) / d))))); }
+function hash01(n) { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); }
+function scramble(el, target, t0, d, from) {
+  const cs = "0123456789abcdef";
+  dyn.push((t) => {
+    if (t < t0) { if (from !== undefined) el.textContent = from; return; }
+    const p = clamp((t - t0) / d), f = Math.floor(t * 24);
+    el.textContent = [...target].map((c, i) => (i < 2 || p * target.length > i ? c : cs[Math.floor(hash01(i * 13 + f) * 16)])).join("");
+  });
+}
+const LAST = EN("pilot") + 2.2;
+// scenes in/out
+const ids = TIMING.map((s) => s.id);
+ids.forEach((id, k) => {
+  tl.fromTo("#" + id, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: "power1.out" }, Math.max(0, ST(id) - (k ? 0.2 : 0)));
+  if (k < ids.length - 1) tl.to("#" + id, { autoAlpha: 0, duration: 0.45, ease: "power1.in" }, EN(id) - 0.25);
+});
+// grid drift + chapter
+dyn.push((t) => { $("#grid").style.transform = `translate(${-(t * 12) % 80}px, ${-(t * 6) % 80}px)`; });
+const CH = { hook: "01 · The question", stakes: "02 · Why it matters", problem: "03 · The problem", idea: "04 · The idea", how: "05 · How it works", app: "06 · The buyer's view", tamper: "07 · Attack test", life: "08 · Second life & recycling", built: "09 · Working today", pilot: "10 · Adoption" };
+dyn.push((t) => { const s = TIMING.find((s) => t >= s.start - 0.2 && t < s.end) || TIMING[TIMING.length - 1]; const [n, x] = CH[s.id].split(" · "); const h = `<b>${n}</b>${x}`; if ($("#chapter").innerHTML !== h) $("#chapter").innerHTML = h; $("#chapter").style.opacity = t > EN("pilot") - 3.6 ? 0 : 1; });
+tl.to("#brand", { opacity: 1, duration: 0.5 }, L("idea", 1));
+tl.to("#brand", { opacity: 0, duration: 0.4 }, L("pilot", 1) - 0.3);
+// captions
+dyn.push((t) => {
+  let line = null;
+  for (const s of TIMING) for (const l of s.lines) if (t >= l.t - 0.1 && t < l.t + l.d + 0.25) line = l;
+  const c = $("#cap");
+  if (line) { if (c.dataset.k !== line.wav) { c.textContent = line.text; c.dataset.k = line.wav; } c.style.opacity = Math.min(1, (t - line.t + 0.1) / 0.2, (line.t + line.d + 0.25 - t) / 0.2); }
+  else c.style.opacity = 0;
+});
+
+/* 1 HOOK */
+tl.from("#city rect", { y: 60, opacity: 0, stagger: 0.05, duration: 0.8, ease: "power2.out" }, 0.1);
+tl.from("#arben", { x: -60, opacity: 0, duration: 0.6, ease: "back.out(2)" }, 0.6);
+tl.fromTo("#car", { x: -1400 }, { x: 0, duration: 2.4, ease: "power3.out" }, 0.4);
+dyn.push((t) => { const x = gsap.getProperty("#car", "x"); const r = (x / 52) * 57.3; $("#w1").setAttribute("transform", `translate(190 238) rotate(${r})`); $("#w2").setAttribute("transform", `translate(590 238) rotate(${r})`); });
+tl.from("#tag", { rotation: -14, y: -40, opacity: 0, duration: 0.9, ease: "elastic.out(1,0.5)" }, 2.2);
+tl.from("#bubble", { scale: 0, opacity: 0, duration: 0.6, ease: "back.out(2.2)" }, L("hook", 1) + 0.2);
+tl.to("#bubble", { scale: 1.06, yoyo: true, repeat: 3, duration: 0.25 }, L("hook", 1) + 1.2);
+tl.to(["#body"], { fillOpacity: 0.08, duration: 0.6 }, L("hook", 2) - 0.2);
+tl.to(["#win", "#pillar"], { opacity: 0.15, duration: 0.6 }, L("hook", 2) - 0.2);
+tl.to("#pack", { opacity: 1, duration: 0.5 }, L("hook", 2) - 0.1);
+tl.to("#car", { scale: 1.12, duration: 1.6, ease: "power2.inOut" }, L("hook", 2) - 0.2);
+tl.to("#tag", { opacity: 0.25, duration: 0.5 }, L("hook", 2) - 0.2);
+tl.to("#arben", { opacity: 0, duration: 0.4 }, L("hook", 2) - 0.2);
+tl.to("#bubble", { y: -150, x: 220, scale: 0.8, duration: 0.6 }, L("hook", 2) - 0.2);
+tl.to("#bubble", { opacity: 0, duration: 0.3 }, L("hook", 2) + 0.4);
+tl.to("#packlbl", { opacity: 1, duration: 0.4 }, L("hook", 2) + 0.3);
+tl.fromTo("#qq", { scale: 1 }, { scale: 1.7, yoyo: true, repeat: 3, duration: 0.28 }, L("hook", 2) + 0.6);
+tl.fromTo("#trust", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, L("hook", 2) + 0.4);
+
+/* 2 STAKES */
+(() => {
+  const t1 = L("stakes", 0), t2 = L("stakes", 1), t3 = L("stakes", 2);
+  tl.from("#st1", { y: 80, opacity: 0, duration: 0.6, ease: "back.out(1.6)" }, t1 - 0.2);
+  tl.to("#donut", { strokeDashoffset: 722.6 * 0.6, duration: 1.6, ease: "power2.out" }, t1 + 0.4);
+  count($("#pct"), 0, 40, t1 + 0.4, 1.6);
+  tl.from("#st2", { y: 80, opacity: 0, duration: 0.6, ease: "back.out(1.6)" }, t2 - 0.2);
+  const cars = $("#cars"); for (let i = 0; i < 15; i++) { const s = document.createElement("span"); s.textContent = "🚗"; cars.appendChild(s); }
+  tl.from("#cars span", { x: -80, opacity: 0, stagger: 0.12, duration: 0.4, ease: "power2.out" }, t2 + 0.3);
+  tl.to("#norec", { opacity: 1, duration: 0.4 }, t2 + 3.0);
+  tl.from("#st3", { y: 80, opacity: 0, duration: 0.6, ease: "back.out(1.6)" }, t3 - 0.2);
+  const eu = $("#eu");
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; const s = document.createElement("div"); s.className = "abs star"; s.textContent = "★"; s.style.cssText = `left:${150 + Math.cos(a) * 95 - 18}px;top:${150 + Math.sin(a) * 95 - 22}px;color:#facc15;font-size:38px`; eu.appendChild(s); }
+  tl.from("#eu .star", { scale: 0, opacity: 0, stagger: 0.07, duration: 0.35, ease: "back.out(3)" }, t3 + 0.3);
+  tl.to(["#st1", "#st2"], { opacity: 0.45, duration: 0.4 }, t3 + 0.2);
+})();
+
+/* 3 PROBLEM */
+(() => {
+  const t0 = L("problem", 0);
+  tl.from(".silo", { y: 60, opacity: 0, stagger: 0.25, duration: 0.5, ease: "back.out(1.6)" }, t0 - 0.2);
+  tl.from(".brk", { scale: 0, opacity: 0, stagger: 0.2, duration: 0.4, ease: "back.out(3)" }, t0 + 1.4);
+  tl.from("#db", { y: 60, opacity: 0, duration: 0.5 }, t0 + 2.2);
+  tl.to("#caret", { opacity: 1, duration: 0.1, repeat: 5, yoyo: true }, t0 + 3.0);
+  scramble($("#dbv"), "96.0 %", t0 + 3.8, 0.6, "86.9 %");
+  tl.to("#dbv", { backgroundColor: "#7f1d1d", color: "#fecaca", duration: 0.3 }, t0 + 3.8);
+  tl.to("#notrace", { opacity: 1, duration: 0.4 }, t0 + 4.6);
+})();
+
+/* 4 IDEA */
+(() => {
+  const t0 = L("idea", 0), t1 = L("idea", 1);
+  tl.from("#logobolt", { scale: 0, rotation: -40, duration: 0.8, ease: "back.out(2)" }, t0 - 0.3);
+  tl.from("#logo .disp", { y: 30, opacity: 0, duration: 0.5 }, t0 + 0.2);
+  tl.from("#tagline", { y: 30, opacity: 0, duration: 0.5 }, t0 + 1.2);
+  tl.to("#tagline", { opacity: 0, duration: 0.3 }, t1 - 0.3);
+  tl.to("#logo", { scale: 0.62, y: 10, duration: 0.6, ease: "power2.inOut" }, t1 - 0.3);
+  tl.to("#ring", { opacity: 1, duration: 0.4 }, t1 - 0.1);
+  const N = [["🏭", "Factory"], ["🚗", "Vehicle"], ["🔧", "Workshop"], ["🛃", "Customs"], ["🔍", "Buyer"], ["☀️", "Second life"], ["♻️", "Recycler"]];
+  const ring = $("#ring"), dur = 7.2;
+  N.forEach(([ic, lb], i) => {
+    const a = (i / N.length) * Math.PI * 2 - Math.PI / 2;
+    const d = document.createElement("div"); d.className = "abs node"; d.style.left = 960 + Math.cos(a) * 300 - 85 + "px"; d.style.top = 500 + Math.sin(a) * 300 - 80 + "px";
+    d.innerHTML = `<div class="ic">${ic}</div><div class="lb">${lb}</div><div class="sg">✍ signed</div>`; ring.appendChild(d);
+    const ti = t1 + 0.3 + (i / N.length) * dur;
+    tl.from(d, { scale: 0, opacity: 0, duration: 0.4, ease: "back.out(2)" }, t1 + i * 0.08);
+    tl.to(d.querySelector(".ic"), { borderColor: "#4ade80", backgroundColor: "#0d2a1d", boxShadow: "0 0 40px #4ade8077", duration: 0.3 }, ti);
+    tl.to(d.querySelector(".sg"), { opacity: 1, duration: 0.3 }, ti + 0.1);
+  });
+  tl.to("#ringp", { strokeDashoffset: 0, duration: dur, ease: "none" }, t1 + 0.3);
+  dyn.push((t) => { const p = clamp((t - t1 - 0.3) / dur); const a = p * Math.PI * 2 - Math.PI / 2; $("#dot").style.left = 960 + Math.cos(a) * 300 - 16 + "px"; $("#dot").style.top = 500 + Math.sin(a) * 300 - 16 + "px"; });
+})();
+
+/* 5 HOW */
+(() => {
+  const t0 = L("how", 0), t1 = L("how", 1), t2 = L("how", 2);
+  tl.from("#hA", { x: -80, opacity: 0, duration: 0.6, ease: "power3.out" }, t0 + 1.6);
+  tl.from("#stamp", { scale: 3, opacity: 0, duration: 0.45, ease: "power4.in" }, t0 + 3.4);
+  tl.to("#ar1", { strokeDashoffset: 0, duration: 0.4 }, t1 - 0.1);
+  tl.from("#hB", { y: 50, opacity: 0, duration: 0.5, ease: "back.out(1.6)" }, t1 + 0.2);
+  tl.to("#ar2", { strokeDashoffset: 0, duration: 0.4 }, t1 + 1.4);
+  tl.from("#hHash", { opacity: 0, duration: 0.3 }, t1 + 1.4);
+  tl.from("#hC", { x: 80, opacity: 0, duration: 0.6, ease: "power3.out" }, t1 + 1.7);
+  scramble($("#hash"), "0x9724cacfed3b…", t1 + 2.0, 1.2);
+  tl.from("#hC .api", { x: 40, opacity: 0, stagger: 0.35, duration: 0.4 }, t1 + 3.3);
+  tl.to("#ar3", { strokeDashoffset: 0, duration: 0.4 }, t2 - 0.1);
+  tl.from("#hD > div:first-child", { opacity: 0, y: 20, duration: 0.4 }, t2);
+  const B = [["v1", "Issued", "0x23dace17"], ["v2", "Installed", "0x8d1c8e5e"], ["v3", "Health test", "0xe232e91a"], ["v4", "Health test", "0x48cf5f5b"], ["v5", "Imported", "0x3ed99f48"], ["v6", "Health test", "0x9724cacf"]];
+  const bl = $("#blks");
+  B.forEach(([v, n, h], i) => { if (i) { const c = document.createElement("div"); c.style.cssText = "width:56px;height:6px;background:#4ade80;border-radius:3px"; c.className = "lnk"; bl.appendChild(c); } const d = document.createElement("div"); d.className = "blk"; d.innerHTML = `<div class="v">${v}</div><div class="t">${n}</div><div class="h">${h}…</div>`; bl.appendChild(d); });
+  tl.from("#blks > *", { y: 60, opacity: 0, stagger: 0.28, duration: 0.45, ease: "back.out(2)" }, t2 + 0.4);
+  tl.to("#blks .blk:last-child", { boxShadow: "0 0 50px #4ade80", scale: 1.06, duration: 0.4, yoyo: true, repeat: 1 }, t2 + 4.0);
+})();
+
+/* 6 APP */
+(() => {
+  const t0 = L("app", 0), t1 = L("app", 1);
+  tl.from("#qrbox", { scale: 0.6, opacity: 0, duration: 0.5, ease: "back.out(1.8)" }, t0 - 0.4);
+  tl.fromTo("#laser", { top: 30 }, { top: 380, duration: 0.7, yoyo: true, repeat: 1, ease: "sine.inOut" }, t0 + 0.1);
+  tl.to("#qrbox", { scale: 0.3, opacity: 0, duration: 0.4 }, t0 + 1.5);
+  tl.fromTo("#phone", { y: 900 }, { y: 0, duration: 0.7, ease: "power3.out" }, t0 + 1.5);
+  tl.to("#phimg", { y: -470, duration: 3.5, ease: "power1.inOut" }, t0 + 4.2);
+  tl.from("#callouts .kicker", { opacity: 0, duration: 0.3 }, t0 + 1.8);
+  tl.from("#callouts .co", { x: 80, opacity: 0, stagger: 1.4, duration: 0.5, ease: "power3.out" }, t0 + 2.2);
+  tl.to("#callouts", { opacity: 0, x: -40, duration: 0.4 }, t1 - 0.4);
+  tl.to("#cmp", { opacity: 1, duration: 0.4 }, t1 - 0.2);
+  tl.to("#f1", { width: "96%", duration: 1.0, ease: "power2.out" }, t1 + 0.1);
+  tl.to("#f2", { width: "86.9%", duration: 1.0, ease: "power2.out" }, t1 + 0.4);
+  tl.from("#badge", { scale: 0, opacity: 0, duration: 0.5, ease: "back.out(2.5)" }, t1 + 1.3);
+})();
+
+/* 7 TAMPER */
+(() => {
+  const t0 = L("tamper", 0), t1 = L("tamper", 1), t2 = L("tamper", 2);
+  tl.from(["#tA", "#tC"], { y: 50, opacity: 0, stagger: 0.15, duration: 0.5 }, t0 - 0.3);
+  tl.from("#hacker", { x: 120, opacity: 0, duration: 0.5 }, t0 + 0.4);
+  scramble($("#tv"), "96.0", t0 + 1.2, 0.4, "86.9");
+  tl.to("#tv", { backgroundColor: "#7f1d1d", color: "#fecaca", duration: 0.3 }, t0 + 1.2);
+  tl.from("#tB", { y: 50, opacity: 0, duration: 0.5 }, t1 - 0.1);
+  scramble($("#th1"), "0x51e09b7a24c8", t1 + 0.3, 1.0, "0x9724cacfed3b");
+  tl.to("#neq", { opacity: 1, duration: 0.3 }, t1 + 1.4);
+  tl.fromTo("#neq", { scale: 2 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }, t1 + 1.4);
+  tl.fromTo("#tShot", { y: 520 }, { y: -400, duration: 1.0, ease: "power3.out" }, t1 + 2.3);
+  tl.to("#tMsg", { opacity: 1, duration: 0.4 }, t2 - 0.2);
+  const w1 = "The blockchain does not make a claim true.".split(" "), w2 = "It makes every change visible.".split(" ");
+  $("#msg1").innerHTML = w1.map((w) => `<span class="word">${w}</span>`).join(" ");
+  $("#msg2").innerHTML = w2.map((w) => `<span class="word">${w}</span>`).join(" ");
+  tl.to("#msg1 .word", { opacity: 1, y: 0, stagger: 0.17, duration: 0.3 }, t2 + 0.05);
+  tl.to("#msg2 .word", { opacity: 1, stagger: 0.17, duration: 0.3 }, t2 + 2.15);
+})();
+
+/* 8 LIFE */
+(() => {
+  const t0 = L("life", 0), t1 = L("life", 1);
+  tl.from(["#lcar", "#lhouse"], { scale: 0, opacity: 0, stagger: 0.2, duration: 0.5, ease: "back.out(2)" }, t0 - 0.3);
+  tl.from("#arc", { opacity: 0, duration: 0.3 }, t0 + 0.4);
+  dyn.push((t) => { const p = eo(clamp((t - t0 - 0.6) / 1.8)); const x = (1 - p) * (1 - p) * 330 + 2 * (1 - p) * p * 760 + p * p * 1170, y = (1 - p) * (1 - p) * 380 + 2 * (1 - p) * p * 120 + p * p * 360; $("#lbat").style.left = x - 36 + "px"; $("#lbat").style.top = y - 50 + "px"; });
+  tl.from("#pA", { y: 60, opacity: 0, duration: 0.5 }, t0 + 1.8);
+  tl.from("#pB", { y: 60, opacity: 0, duration: 0.5 }, t0 + 2.6);
+  tl.to("#lk", { strokeDashoffset: 0, duration: 0.6 }, t0 + 3.2);
+  tl.to("#lklbl", { opacity: 1, duration: 0.3 }, t0 + 3.5);
+  tl.to("#frz", { opacity: 1, duration: 0.3 }, t0 + 5.0);
+  tl.fromTo("#frz", { scale: 1.6 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }, t0 + 5.0);
+  tl.to("#lifeA", { opacity: 0, duration: 0.4 }, t1 - 0.4);
+  tl.to("#lifeB", { opacity: 1, duration: 0.4 }, t1 - 0.2);
+  const R = [["Lithium", 87.3, 50, 80, "6.2 of 7.1 kg"], ["Cobalt", 95.8, 90, 95, "4.6 of 4.8 kg"], ["Nickel", 95.1, 90, 95, "36.5 of 38.4 kg"], ["Copper", 97.3, 90, 95, "28.9 of 29.7 kg"]];
+  const rb = $("#rbars");
+  R.forEach(([n, v, a, b, kg], i) => {
+    const d = document.createElement("div"); d.className = "bar-row";
+    d.innerHTML = `<div class="top"><span>${n} <span class="m" style="font-weight:500;font-size:24px">${kg}</span></span><span class="g"><span class="num">0</span> % ✓ 2031</span></div><div class="track"><div class="fill"></div><div class="mk" style="left:${a}%"></div><div class="mk" style="left:${b}%"></div></div>`;
+    rb.appendChild(d);
+    tl.to(d.querySelector(".fill"), { width: v + "%", duration: 1.1, ease: "power2.out" }, t1 + 0.3 + i * 0.35);
+    count(d.querySelector(".num"), 0, v, t1 + 0.3 + i * 0.35, 1.1, (x) => x.toFixed(1));
+  });
+  tl.from("#rbars .bar-row", { opacity: 0, x: -40, stagger: 0.35, duration: 0.4 }, t1 + 0.1);
+})();
+
+/* 9 BUILT */
+(() => {
+  const t0 = L("built", 0);
+  const T = [["Real Compellio Registry API", "POST · PUT · GET versions · find"], ["Smart contract per passport", "DCAPv2 checksums verified on-chain"], ["Signed by each organisation", "keys published in Organization TARs"], ["Evidence files hashed", "SHA-256 inside the signed event"], ["REST API · QR scanner · CLI", "OpenAPI 3, works on any phone"], ["42 automated tests", "unit · end-to-end · API, in CI"]];
+  T.forEach(([a, b]) => { const d = document.createElement("div"); d.className = "card tile"; d.innerHTML = `<div class="ck">✓</div><div class="tx">${a}<small>${b}</small></div>`; $("#tiles").appendChild(d); });
+  tl.from("#tiles .tile", { y: 50, opacity: 0, scale: 0.9, stagger: 0.32, duration: 0.45, ease: "back.out(2)" }, t0 - 0.2);
+  tl.from("#built .h2", { y: 30, opacity: 0, duration: 0.5 }, t0 - 0.4);
+})();
+
+/* 10 PILOT */
+(() => {
+  const t0 = L("pilot", 0), t1 = L("pilot", 1);
+  const ST4 = [[1, "diagnostic workshop", ""], [2, "used-EV dealers", ""], [50, "vehicles with a verified passport", ""], [25, "per verified certificate", "≈ €"]];
+  ST4.forEach(([n, l, pre]) => { const d = document.createElement("div"); d.className = "card stat"; d.innerHTML = `<div class="n">${pre}<span>0</span></div><div class="l">${l}</div>`; $("#stats").appendChild(d); });
+  tl.from("#stats .stat", { y: 60, opacity: 0, stagger: 0.9, duration: 0.5, ease: "back.out(1.8)" }, t0 + 0.5);
+  $$("#stats .stat .n span").forEach((el, i) => count(el, 0, ST4[i][0], t0 + 0.7 + i * 0.9, 0.9));
+  tl.from(".tlp", { y: 30, opacity: 0, stagger: 0.5, duration: 0.4 }, t0 + 4.6);
+  tl.to("#tlfill", { width: "100%", duration: 1.6, ease: "power1.inOut" }, t0 + 4.6);
+  tl.to("#pilA", { opacity: 0, duration: 0.4 }, t1 - 0.4);
+  tl.to("#endc", { opacity: 1, duration: 0.5 }, t1 - 0.2);
+  tl.from("#endbolt", { scale: 0, rotation: -40, duration: 0.8, ease: "back.out(2)" }, t1 - 0.2);
+  tl.to("#endc", { opacity: 0, duration: 0.6 }, LAST - 0.6);
+})();
+tl.set({}, {}, LAST);
+
+window.DURATION = LAST;
+window.render = (t) => { tl.seek(t, true); for (const f of dyn) f(t); };
+window.render(0);
+</script>
+</body></html>

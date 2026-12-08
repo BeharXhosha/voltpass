@@ -36,7 +36,7 @@ export function Compliance({ p, recovered, composition }: { p: BatteryPassport; 
     <section className="card space-y-4">
       <div>
         <h2 className="h2">EU Battery Regulation check</h2>
-        <p className="text-sm text-slate-500">What a market-surveillance officer or a fleet buyer would ask, computed from the anchored passport.</p>
+        <p className="text-sm text-slate-500">What a market-surveillance officer or a fleet buyer would ask, computed from the anchored passport. Indicative only: this is not a conformity assessment.</p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <div>

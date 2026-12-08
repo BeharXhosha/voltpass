@@ -1,0 +1,9 @@
+shots/
+wav/
+frames/
+prev/
+node_modules/
+*.wav
+*.mp4
+timing.js
+timing.json
