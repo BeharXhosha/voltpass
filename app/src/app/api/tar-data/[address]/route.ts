@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { registry } from "@/lib/registry";
+import { registry } from "@/server/clients";
 
 export const dynamic = "force-dynamic";
 

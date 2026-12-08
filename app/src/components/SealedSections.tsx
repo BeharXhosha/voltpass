@@ -1,18 +1,12 @@
 "use client";
 import { useState } from "react";
 import canonicalize from "canonicalize";
-import type { SealedRef } from "@/lib/types";
+import type { SealedRef } from "@/core/types";
 
 async function sha256Hex(text: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return "0x" + [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-
-const ROLES = [
-  { id: "public", label: "Public (buyer)" },
-  { id: "recycler", label: "Recycler / repairer (legitimate interest)" },
-  { id: "authority", label: "Market surveillance authority" },
-];
 
 const TITLE: Record<string, string> = {
   composition: "Detailed material composition",
@@ -20,30 +14,27 @@ const TITLE: Record<string, string> = {
   dueDiligence: "Supply-chain due diligence",
 };
 
-type Opened = { data: unknown; match: boolean; digest: string } | { error: string };
+type Opened = { data: unknown; match: boolean; digest: string; to: string } | { error: string };
 
 /**
- * Sealed sections: only a salted digest is anchored in the TAR. An authorised reader receives the
- * section and its salt and recomputes the digest IN THE BROWSER, then compares it with the anchored one.
+ * Sealed sections: only a salted digest is anchored in the TAR. An authorised organisation (signed in)
+ * receives the section and its salt and recomputes the digest IN THE BROWSER, then compares it with the
+ * anchored one. The public sees that the section exists and has not changed, but not its content.
  */
-export function SealedSections({ passportId, sealed }: { passportId: string; sealed: SealedRef[] }) {
-  const [role, setRole] = useState("public");
+export function SealedSections({ tarId, sealed }: { tarId: string; sealed: SealedRef[] }) {
   const [opened, setOpened] = useState<Record<string, Opened>>({});
 
   async function open(s: SealedRef) {
-    const r = await fetch(`/api/disclose?passport=${encodeURIComponent(passportId)}&section=${s.section}&role=${role}`);
+    const r = await fetch(`/api/v1/passports/${encodeURIComponent(tarId)}/sealed/${s.section}`);
     const j = await r.json();
     if (!r.ok) return setOpened((o) => ({ ...o, [s.section]: { error: j.error } }));
     const digest = await sha256Hex(canonicalize({ data: j.data, salt: j.salt, section: s.section })!);
-    setOpened((o) => ({ ...o, [s.section]: { data: j.data, digest, match: digest === s.digest } }));
+    setOpened((o) => ({ ...o, [s.section]: { data: j.data, digest, match: digest === s.digest, to: j.disclosedTo } }));
   }
 
   return (
     <section className="card space-y-3 text-sm">
       <p className="label">Sealed sections (Annex XIII access levels)</p>
-      <select className="input" value={role} onChange={(e) => { setRole(e.target.value); setOpened({}); }}>
-        {ROLES.map((r) => <option key={r.id} value={r.id}>Reading as: {r.label}</option>)}
-      </select>
       {sealed.map((s) => {
         const o = opened[s.section];
         return (
@@ -59,6 +50,7 @@ export function SealedSections({ passportId, sealed }: { passportId: string; sea
                 <p className={`text-xs font-medium ${o.match ? "text-green-700" : "text-red-700"}`}>
                   {o.match ? "✔ Matches the anchored digest (checked in your browser)" : "✖ Does not match the anchored digest"}
                 </p>
+                <p className="text-[11px] text-slate-500">Disclosed to {o.to}</p>
                 <pre className="max-h-48 overflow-auto rounded bg-slate-50 p-2 text-[11px]">{JSON.stringify(o.data, null, 2)}</pre>
               </div>
             )}

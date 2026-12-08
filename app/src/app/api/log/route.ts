@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recentCalls } from "@/lib/db";
+import { recentCalls } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 

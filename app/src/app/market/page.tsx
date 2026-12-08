@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { getDb } from "@/lib/db";
-import { listPassports } from "@/lib/passport";
-import { verifyPassport } from "@/lib/verify";
+import { getDb } from "@/server/db";
+import { listPassports } from "@/server/passports";
+import { verifyPassport } from "@/server/clients";
 import { listingAction } from "../actions";
 import { Pill } from "@/components/Badge";
 

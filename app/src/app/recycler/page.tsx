@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { recycleAction } from "../actions";
 import { PassportPicker } from "@/components/PassportPicker";
-import { Submit } from "@/components/Submit";
 import { Flash } from "@/components/Flash";
 import { SealedSections } from "@/components/SealedSections";
-import { resolvePassport } from "@/lib/resolve";
-import { verifyPassport } from "@/lib/verify";
+import { OrgGate } from "@/components/OrgGate";
+import { SignedForm } from "@/components/client/SignedForm";
+import { resolvePassport } from "@/server/resolve";
+import { verifyPassport } from "@/server/clients";
 import { VerifiedBadge } from "@/components/Badge";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,11 @@ export default async function Recycler({ searchParams }: { searchParams: Promise
     <div className="space-y-6">
       <Flash error={sp.error} />
       <div>
-        <p className="label">Step 5 · acting as Rikthim Recycling Mitrovicë</p>
+        <p className="label">Step 5 · recycler</p>
         <h1 className="h1">End of life</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-600">
-          The recycler opens the sealed composition and dismantling sections (select “Recycler” as reader), checks them against the digests anchored
-          by the manufacturer, and records the recovered materials as the final version.
+          Signed in as a recycler you may open the sealed composition and dismantling sections; your browser recomputes their digests and compares
+          them with the ones the manufacturer anchored. The recovered materials are the final, signed version of the passport.
         </p>
       </div>
       <PassportPicker action="/recycler" selected={tarId} />
@@ -42,18 +42,21 @@ export default async function Recycler({ searchParams }: { searchParams: Promise
             ) : v.chain?.transferred ? (
               <p className="text-sm">This passport is frozen; the battery continues in its <Link className="text-blue-700" href={`/p/${encodeURIComponent(v.chain.successor)}`}>successor passport</Link>.</p>
             ) : (
-              <form action={recycleAction} className="grid gap-3 md:grid-cols-4">
-                <input type="hidden" name="tarId" value={tarId} />
-                <div className="md:col-span-4"><label className="label">Process</label><input name="process" className="input" defaultValue="Mechanical pre-treatment + hydrometallurgy" /></div>
-                <div><label className="label">Lithium kg</label><input name="li" className="input" defaultValue="6.2" /></div>
-                <div><label className="label">Nickel kg</label><input name="ni" className="input" defaultValue="36.5" /></div>
-                <div><label className="label">Cobalt kg</label><input name="co" className="input" defaultValue="4.6" /></div>
-                <div><label className="label">Copper kg</label><input name="cu" className="input" defaultValue="28.9" /></div>
-                <div className="md:col-span-4"><Submit>Record recycling & anchor final version</Submit></div>
-              </form>
+              <OrgGate roles={["recycler"]} back={`/recycler?id=${encodeURIComponent(tarId)}`}>
+                {(org) => (
+                  <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={`/api/v1/passports/${encodeURIComponent(tarId)}/events`} wrap="event" eventType="RECYCLED" submitLabel="Sign & anchor final version" className="grid gap-3 md:grid-cols-4">
+                    <div className="md:col-span-4"><label className="label">Process</label><input name="process" className="input" defaultValue="Mechanical pre-treatment + hydrometallurgy" /></div>
+                    <div><label className="label">Lithium kg</label><input name="n:recovered.lithium_kg" className="input" defaultValue="6.2" /></div>
+                    <div><label className="label">Nickel kg</label><input name="n:recovered.nickel_kg" className="input" defaultValue="36.5" /></div>
+                    <div><label className="label">Cobalt kg</label><input name="n:recovered.cobalt_kg" className="input" defaultValue="4.6" /></div>
+                    <div><label className="label">Copper kg</label><input name="n:recovered.copper_kg" className="input" defaultValue="28.9" /></div>
+                    <div className="md:col-span-4"><label className="label">Recycling certificate (optional)</label><input type="file" name="evidence" className="input" /></div>
+                  </SignedForm>
+                )}
+              </OrgGate>
             )}
           </div>
-          <SealedSections passportId={p.passportId} sealed={p.sealed} />
+          <SealedSections tarId={tarId} sealed={p.sealed} />
         </div>
       )}
     </div>

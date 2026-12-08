@@ -1,4 +1,4 @@
-import { listPassports } from "@/lib/passport";
+import { listPassports } from "@/server/passports";
 
 /** GET form that selects a passport by TAR id, serial or VIN. */
 export function PassportPicker({ action, selected, hint }: { action: string; selected?: string; hint?: string }) {

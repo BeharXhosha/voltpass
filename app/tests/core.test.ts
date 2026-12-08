@@ -1,7 +1,7 @@
 /* Unit tests for the framework-free core. No network: Registry and chain are in-memory fakes. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Wallet } from "ethers";
+import { Wallet, type HDNodeWallet } from "ethers";
 import { jcs, sealedDigest, sha256Hex, tarChecksum } from "../src/core/canonical";
 import { applyEvent, keyAllowed, recoverSigner, signDraft } from "../src/core/events";
 import { validateEventData, publishedSchemas } from "../src/core/schema";
@@ -73,7 +73,7 @@ function fakes() {
   return { put, registry, chain, versions };
 }
 
-async function buildPassport(f: ReturnType<typeof fakes>, w: Wallet) {
+async function buildPassport(f: ReturnType<typeof fakes>, w: Wallet | HDNodeWallet) {
   const org: OrganizationRecord = { "@context": "p", "@type": "Organization", orgId: "o", "schema:name": "Workshop", "schema:addressCountry": "XK", role: "workshop", "tar:organization_key": { "tar:public_key": `eip155:1:${w.address}`, "tar:issued": "2024-01-01" }, keys: [{ address: w.address, label: "d", addedAt: "2024-01-01" }] };
   f.put(ORG, org);
   const actor = { orgTar: ORG, name: "Workshop", role: "workshop" as const, country: "XK" };

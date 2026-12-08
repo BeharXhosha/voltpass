@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { listPassports } from "@/lib/passport";
-import { profileIds } from "@/lib/profiles";
-import { listOrgs } from "@/lib/orgs";
+import { listPassports } from "@/server/passports";
+import { profileIds } from "@/server/profiles";
+import { listOrgs } from "@/server/orgs";
 import { seedDemoAction, setupAction } from "./actions";
 import { Submit } from "@/components/Submit";
 import { Flash } from "@/components/Flash";

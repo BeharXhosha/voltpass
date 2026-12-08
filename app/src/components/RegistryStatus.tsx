@@ -1,5 +1,5 @@
-import { config } from "@/lib/config";
-import { chainReachable } from "@/lib/chain";
+import { config } from "@/server/config";
+import { chain } from "@/server/clients";
 
 async function registryUp() {
   try {
@@ -11,12 +11,12 @@ async function registryUp() {
 }
 
 export async function RegistryStatus() {
-  const [reg, chain] = await Promise.all([registryUp(), chainReachable()]);
+  const [reg, ch] = await Promise.all([registryUp(), chain.reachable()]);
   const dot = (ok: boolean) => <span className={`inline-block h-2 w-2 rounded-full ${ok ? "bg-volt" : "bg-alarm"}`} />;
   return (
-    <div className="hidden items-center gap-3 text-xs text-slate-500 md:flex" title={`${config.registryUrl} · ${config.chainRpcUrl}`}>
+    <div className="hidden items-center gap-3 text-xs text-slate-500 2xl:flex" title={`${config.registryUrl} · ${config.chainRpcUrl}`}>
       <span className="flex items-center gap-1">{dot(reg)} Registry API</span>
-      <span className="flex items-center gap-1">{dot(chain)} Chain</span>
+      <span className="flex items-center gap-1">{dot(ch)} Chain</span>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { verifyPassport } from "@/lib/verify";
-import { getDb } from "@/lib/db";
-import { config } from "@/lib/config";
+import { verifyPassport } from "@/server/clients";
+import { getDb } from "@/server/db";
+import { config } from "@/server/config";
 import { VerifiedBadge, Pill, short } from "@/components/Badge";
 import { SohChart } from "@/components/SohChart";
 import { Qr } from "@/components/Qr";
@@ -132,6 +132,11 @@ export default async function PassportPage({ params, searchParams }: { params: P
                       {ver && !ver.matchesChain && <Pill tone="red">changed after anchoring</Pill>}
                     </div>
                     <p className="mt-1 text-sm text-slate-600">{describe(e.type, e.data)}</p>
+                    {Array.isArray(e.data.evidence) && (e.data.evidence as { name: string; url: string; sha256: string; size: number }[]).map((f) => (
+                      <a key={f.sha256} href={f.url} className="mt-1 inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs text-blue-700 hover:underline" title={`SHA-256 ${f.sha256} (signed and anchored)`}>
+                        📎 {f.name} · {Math.max(1, Math.round(f.size / 1024))} KB · <span className="mono text-slate-500">{f.sha256.slice(0, 10)}…</span>
+                      </a>
+                    ))}
                   </li>
                 );
               })}
@@ -177,7 +182,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
               {v.versions.length} versions · contract owner <span className="mono">{v.chain ? short(v.chain.owner, 8, 4) : "?"}</span>
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
-              <a className="btn-ghost px-2 py-1 text-xs" href={`/api/verify/${encodeURIComponent(tarId)}`}>Verification JSON</a>
+              <a className="btn-ghost px-2 py-1 text-xs" href={`/api/v1/passports/${encodeURIComponent(tarId)}/verify`}>Verification JSON</a>
               <a className="btn-ghost px-2 py-1 text-xs" href={`/api/tar/${encodeURIComponent(tarId)}`} target="_blank">Raw TAR</a>
               {v.chain?.chainId === 127823 && (
                 <a className="btn-ghost px-2 py-1 text-xs" href={`https://shadownet.explorer.etherlink.com/address/${v.chain.address}`} target="_blank">Etherlink explorer</a>
@@ -196,7 +201,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
               {v.chain?.transferred && <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">🔒 Frozen on-chain: <span className="mono">successor()</span> is set, further versions revert.</p>}
             </section>
           )}
-          <SealedSections passportId={p.passportId} sealed={p.sealed} />
+          <SealedSections tarId={tarId} sealed={p.sealed} />
         </aside>
       </div>
     </div>

@@ -1,8 +1,8 @@
-import { config } from "@/lib/config";
-import { listPassports } from "@/lib/passport";
-import { profileIds } from "@/lib/profiles";
-import { listOrgs } from "@/lib/orgs";
-import { tamperAvailable } from "@/lib/demo";
+import { config } from "@/server/config";
+import { listPassports } from "@/server/passports";
+import { profileIds } from "@/server/profiles";
+import { listOrgs } from "@/server/orgs";
+import { tamperAvailable } from "@/server/demo";
 import { restoreAction, tamperAction } from "../actions";
 import { ApiLog } from "@/components/ApiLog";
 import { Flash } from "@/components/Flash";
