@@ -1,57 +1,91 @@
-/* End-to-end check of the whole lifecycle against a running Registry + chain. */
-import { seedDemo, tamperLatest, restoreAll, tamperAvailable } from "../src/lib/demo";
-import { verifyPassport } from "../src/lib/verify";
-import { repurpose, addEvent, sealedSectionsFor, getPassportRow } from "../src/lib/passport";
-import { sealedDigest } from "../src/lib/canonical";
-import { registry } from "../src/lib/registry";
-import type { BatteryPassport } from "../src/lib/types";
+/* End-to-end check of the whole lifecycle against a running Registry + chain. Run: npm run e2e */
+import { Wallet } from "ethers";
+import { seedDemo, tamperLatest, restoreAll, tamperAvailable, demoEvent, demoRepurpose } from "../src/server/demo";
+import { verifyPassport, registry } from "../src/server/clients";
+import { getOrg, registerDeviceKey, deviceRegistrationMessage, revokeKey } from "../src/server/orgs";
+import { commit, prepareEvent } from "../src/server/ops";
+import { getPassportRow, sealedSectionsFor } from "../src/server/passports";
+import { sealedDigest } from "../src/core/canonical";
+import { signDraft } from "../src/core/events";
+import type { BatteryPassport } from "../src/core/types";
 
+let passed = 0;
 function assert(cond: unknown, msg: string) {
   if (!cond) { console.error("FAIL:", msg); process.exit(1); }
+  passed++;
   console.log("ok  ", msg);
+}
+async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
+  try { await p(); } catch (e) {
+    if (match && !match.test((e as Error).message)) { console.error("FAIL (wrong error):", msg, (e as Error).message); process.exit(1); }
+    return assert(true, `${msg} → "${(e as Error).message.slice(0, 90)}"`);
+  }
+  assert(false, msg);
 }
 
 (async () => {
   const issued = await seedDemo();
-  console.log("passport", issued.passportId, issued.tarId);
-  let v = await verifyPassport(issued.tarId);
+  const id = issued.tarId;
+  console.log("passport", issued.passportId, id);
+
+  let v = await verifyPassport(id);
   assert(v.ok && v.versions.length === 6, `clean passport verifies (${v.summary})`);
+  assert(v.events.every((e) => e.signatureValid && e.schemaValid && e.prevLinkValid), "all 6 events: signature, schema and hash-chain valid");
   assert(v.latest?.stateOfHealth?.pct === 86.9, "latest SoH is 86.9");
 
-  // VIN lookup through /TAR/find
   const found = await registry.find<BatteryPassport>("XKVP0EV23A0000417");
-  assert(found.some((t) => t.id === issued.tarId), "find by VIN returns the passport");
+  assert(found.some((t) => t.id === id), "find by VIN returns the passport");
+
+  // a new device of AutoTest registers its own key (as the browser does) and signs a test
+  const device = Wallet.createRandom();
+  const ts = new Date().toISOString();
+  await registerDeviceKey("autotest-pr", { address: device.address, label: "e2e laptop", timestamp: ts, proof: await device.signMessage(deviceRegistrationMessage("autotest-pr", device.address, ts)) });
+  const org = getOrg("autotest-pr");
+  const prep = await prepareEvent(org, id, "REPAIR", { work: "Balanced module 3", partsReplaced: "none" });
+  const r = await commit(org, prep.opId, await signDraft(device, prep.request.draft));
+  assert(r.done && r.version === 7, "event signed by a freshly registered device key is anchored as v7");
+
+  // security checks
+  const stranger = Wallet.createRandom();
+  const p2 = await prepareEvent(org, id, "REPAIR", { work: "x" });
+  await rejects(async () => commit(org, p2.opId, await signDraft(stranger, p2.request.draft)), "signature from an unregistered key is rejected", /registered key/);
+  await rejects(() => prepareEvent(getOrg("dogana"), id, "SOH_TEST", { sohPct: 99, remainingKWh: 70, cycles: 1, method: "m", reportRef: "r" }), "customs may not record a SoH test", /may not/);
+  await rejects(() => prepareEvent(org, id, "SOH_TEST", { sohPct: 140, remainingKWh: 70, cycles: 1, method: "m", reportRef: "r" }), "SoH of 140 % fails schema validation", /Invalid/);
+  const p3 = await prepareEvent(org, id, "REPAIR", { work: "y" });
+  await demoEvent("autotest-pr", id, "REPAIR", { work: "concurrent write" });
+  await rejects(async () => commit(org, p3.opId, await signDraft(device, p3.request.draft)), "stale prepared event is rejected after a concurrent write", /changed/);
+  await revokeKey("autotest-pr", device.address);
+  const p4 = await prepareEvent(getOrg("autotest-pr"), id, "REPAIR", { work: "z" });
+  await rejects(async () => commit(getOrg("autotest-pr"), p4.opId, await signDraft(device, p4.request.draft)), "revoked key can no longer sign", /registered key/);
+  v = await verifyPassport(id);
+  assert(v.ok, "events signed before the revocation still verify");
 
   if (tamperAvailable()) {
-    const t = tamperLatest(issued.tarId, 96);
-    v = await verifyPassport(issued.tarId);
-    assert(!v.ok && v.versions[t.version - 1].matchesChain === false, `tampered v${t.version} detected: ${v.problems[0]}`);
-    let refused = false;
-    try { await addEvent(issued.tarId, "autotest-pr", "SOH_TEST", { sohPct: 86.5 }); } catch { refused = true; }
-    assert(refused, "update on top of tampered version is refused");
+    const t = tamperLatest(id, 96);
+    v = await verifyPassport(id);
+    assert(!v.ok && v.versions[t.version - 1].matchesChain === false, `tampered v${t.version} detected`);
+    await rejects(() => prepareEvent(getOrg("autotest-pr"), id, "REPAIR", { work: "after tamper" }), "writing on top of a tampered version is refused", /tampered/);
     restoreAll();
-    v = await verifyPassport(issued.tarId);
+    v = await verifyPassport(id);
     assert(v.ok, "restored passport verifies again");
   } else console.log("skip tamper (REGISTRY_DATA_DIR not set)");
 
-  // sealed section disclosure
-  const row = getPassportRow(issued.tarId)!;
+  const row = getPassportRow(id)!;
   const comp = sealedSectionsFor(row.passport_id).find((s) => s.section === "composition")!;
   const anchored = v.latest!.sealed.find((s) => s.section === "composition")!.digest;
   assert(sealedDigest("composition", comp.salt, JSON.parse(comp.data)) === anchored, "sealed composition matches anchored digest");
 
-  // second life
-  const r = await repurpose(issued.tarId, "diell", { model: "Diell Home 60 (second-life storage)", ratedCapacityKWh: 60, application: "Residential solar storage", sohPct: 86.9 });
-  const vOld = await verifyPassport(issued.tarId);
-  const vNew = await verifyPassport(r.newPassport.tarId);
-  assert(vOld.ok && vOld.chain?.transferred && vOld.chain.successor === r.newPassport.tarId, "original frozen on-chain with successor link");
-  assert(vNew.ok && vNew.latest?.links.predecessor === issued.tarId, "new passport verifies and points to predecessor");
-  let frozen = false;
-  try { await addEvent(issued.tarId, "autotest-pr", "SOH_TEST", { sohPct: 80 }); } catch { frozen = true; }
-  assert(frozen, "frozen original refuses further updates");
+  const rp = await demoRepurpose(id, { model: "Diell Home 60", ratedCapacityKWh: 60, application: "Residential solar storage" });
+  const vOld = await verifyPassport(id);
+  const vNew = await verifyPassport(rp.tarId);
+  assert(vOld.ok && vOld.chain?.transferred && vOld.chain.successor === rp.tarId, "original closed, verified, and frozen on-chain with successor link");
+  assert(vNew.ok && vNew.latest?.links.predecessor === id, "second-life passport verifies and points to predecessor");
+  await rejects(() => demoEvent("autotest-pr", id, "REPAIR", { work: "after freeze" }), "frozen original refuses further events", /frozen/);
 
-  await addEvent(r.newPassport.tarId, "rikthim", "RECYCLED", { recovered: { lithium_kg: 6.2, nickel_kg: 36.5, cobalt_kg: 4.6 } });
-  const vEnd = await verifyPassport(r.newPassport.tarId);
+  await demoEvent("rikthim", rp.tarId, "RECYCLED", { process: "Hydrometallurgy", recovered: { lithium_kg: 6.2, nickel_kg: 36.5, cobalt_kg: 4.6 } });
+  const vEnd = await verifyPassport(rp.tarId);
   assert(vEnd.ok && vEnd.latest?.status === "recycled", "second-life passport closed as recycled and verifies");
-  console.log("\nALL CHECKS PASSED");
+  await rejects(() => demoEvent("autotest-pr", rp.tarId, "REPAIR", { work: "after recycling" }), "recycled passport is closed", /recycled/);
+
+  console.log(`\nALL ${passed} CHECKS PASSED`);
 })().catch((e) => { console.error(e); process.exit(1); });

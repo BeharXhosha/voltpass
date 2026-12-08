@@ -12,9 +12,22 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA journal_mode = WAL");
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS orgs (
+    CREATE TABLE IF NOT EXISTS org_accounts (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, country TEXT NOT NULL,
-      address TEXT NOT NULL, private_key TEXT NOT NULL, tar_id TEXT
+      password_hash TEXT NOT NULL, tar_id TEXT, keys_json TEXT NOT NULL DEFAULT '[]'
+    );
+    CREATE TABLE IF NOT EXISTS api_keys (
+      id TEXT PRIMARY KEY, org_id TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, label TEXT NOT NULL,
+      last4 TEXT NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT
+    );
+    -- keys of the demo seed's simulated clients (each one stands in for an organisation's own device)
+    CREATE TABLE IF NOT EXISTS sim_keys (org_id TEXT PRIMARY KEY, private_key TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS pending_ops (
+      id TEXT PRIMARY KEY, org_id TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS evidence (
+      sha256 TEXT PRIMARY KEY, name TEXT NOT NULL, media_type TEXT NOT NULL, size INTEGER NOT NULL,
+      org_id TEXT NOT NULL, created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS passports (
       passport_id TEXT PRIMARY KEY, tar_id TEXT NOT NULL UNIQUE, serial TEXT NOT NULL,

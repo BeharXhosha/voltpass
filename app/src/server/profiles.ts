@@ -5,8 +5,9 @@
  *   2. the Battery Passport profile, whose @context imports the root schema by TAR id
  * Every organisation record and every battery passport then points to the Battery Passport profile.
  */
-import { registry } from "./registry";
+import { registry } from "./clients";
 import { getSetting, setSetting } from "./db";
+import { publishedSchemas } from "@/core/schema";
 
 const ROOT_SCHEMA = {
   "@context": {
@@ -53,9 +54,13 @@ function batteryProfile(rootTarId: string) {
         sealed: { "@id": `${BP}sealedSection`, "@container": "@set" },
         links: { "@id": `${BP}links` },
         events: { "@id": `${BP}lifecycleEvent`, "@container": "@list" },
+        keys: { "@id": `${BP}signingKey`, "@container": "@set" },
+        evidence: { "@id": `${BP}evidence`, "@container": "@set" },
       },
     ],
     "@id": "https://voltpass.example/profile/battery",
+    "schema:version": "2.0",
+    "bp:schemas": publishedSchemas(),
     "schema:title": "VoltPass Battery Passport profile (Regulation (EU) 2023/1542, Annex XIII)",
     "schema:organization": {
       "@id": "https://voltpass.example/",
@@ -69,6 +74,7 @@ function batteryProfile(rootTarId: string) {
         "legitimate-interest": "Annex XIII(2)-(3): detailed composition, dismantling, state of health history",
         authorities: "Annex XIII(4): due diligence and test reports",
       },
+      signatures: "Every lifecycle event is signed (EIP-191 over JCS(event)) by a key listed in the actor's Organization TAR.",
       jurisdiction: { ownerJurisdictionScope: { law: "Regulation (EU) 2023/1542", territory: "EU / Kosovo (EU candidate)" } },
     },
   };
@@ -76,7 +82,7 @@ function batteryProfile(rootTarId: string) {
 
 export async function ensureProfiles(): Promise<{ root: string; battery: string }> {
   let root = getSetting("profile.root");
-  let battery = getSetting("profile.battery");
+  let battery = getSetting("profile.battery.v2");
   if (root && battery) {
     // the Registry might have been reset since: check the profile still exists
     const still = await registry.get(battery, "check Battery profile");
@@ -85,10 +91,10 @@ export async function ensureProfiles(): Promise<{ root: string; battery: string 
   root = (await registry.create(ROOT_SCHEMA, "register root asset schema profile")).id;
   setSetting("profile.root", root);
   battery = (await registry.create(batteryProfile(root), "register Battery Passport profile")).id;
-  setSetting("profile.battery", battery);
+  setSetting("profile.battery.v2", battery);
   return { root, battery };
 }
 
 export function profileIds() {
-  return { root: getSetting("profile.root"), battery: getSetting("profile.battery") };
+  return { root: getSetting("profile.root"), battery: getSetting("profile.battery.v2") };
 }

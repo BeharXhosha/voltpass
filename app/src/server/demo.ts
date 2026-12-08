@@ -2,8 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config";
 import { getDb } from "./db";
-import { ensureOrgs } from "./orgs";
-import { addEvent, issuePassport, type IssueInput } from "./passport";
+import { ensureOrgs, getOrg, simulatedWallet } from "./orgs";
+import { commit, prepareEvent, prepareIssue, prepareRepurpose, type Committed, type Prepared } from "./ops";
+import { signDraft } from "@/core/events";
+import type { IssueInput } from "@/core/schema";
+import type { EventType } from "@/core/types";
 
 export const DEMO_BATTERY: IssueInput = {
   serial: "CF-P77-2023-000417",
@@ -28,20 +31,42 @@ export const DEMO_BATTERY: IssueInput = {
   dueDiligence: { cobaltOrigin: "DRC (Kolwezi) via refiner in Finland", thirdPartyAudit: "RMI RMAP 2025", reportRef: "DD-2025-CF-118" },
 };
 
+/**
+ * The demo seed plays the client of each organisation: it prepares, signs with that organisation's
+ * own (simulated device) key and commits, exactly like the browser or an API integration does.
+ */
+async function asClient(orgId: string, prepare: () => Promise<Prepared>): Promise<Committed & { done: true }> {
+  const wallet = await simulatedWallet(orgId);
+  const org = getOrg(orgId);
+  let p = await prepare();
+  for (;;) {
+    const r = await commit(org, p.opId, await signDraft(wallet, p.request.draft));
+    if (r.done) return r;
+    p = r.next;
+  }
+}
+
+export const demoIssue = (input: IssueInput, at?: string) => asClient("cellforge", () => prepareIssue(getOrg("cellforge"), input, { at }));
+export const demoEvent = (orgId: string, tarId: string, type: EventType, data: Record<string, unknown>) =>
+  asClient(orgId, () => prepareEvent(getOrg(orgId), tarId, type, data));
+export const demoRepurpose = (tarId: string, spec: { model: string; ratedCapacityKWh: number; application: string }) =>
+  asClient("diell", () => prepareRepurpose(getOrg("diell"), tarId, spec));
+
 /** Full demo scenario: one EV battery, born in Germany, tested twice, imported into Kosovo, tested again. */
 export async function seedDemo() {
   await ensureOrgs();
-  const issued = await issuePassport("cellforge", DEMO_BATTERY, { issuedAt: "2023-03-02T07:00:00Z" });
+  const serial = `CF-P77-2023-${String(Math.floor(Math.random() * 900000) + 100000)}`;
+  const issued = await demoIssue({ ...DEMO_BATTERY, serial }, "2023-03-02T07:00:00Z");
   const id = issued.tarId;
-  await addEvent(id, "cellforge", "INSTALLED", { at: "2023-04-12T09:00:00Z", vin: "XKVP0EV23A0000417", make: "Arta", vehicleModel: "E-Compact 77" });
-  await addEvent(id, "tuv-munich", "SOH_TEST", { at: "2024-05-20T10:30:00Z", sohPct: 97.8, remainingKWh: 75.3, cycles: 180, odometerKm: 32100, method: "Full discharge capacity test", reportRef: "ECM-24-0577" });
-  await addEvent(id, "tuv-munich", "SOH_TEST", { at: "2025-09-03T14:10:00Z", sohPct: 92.4, remainingKWh: 71.1, cycles: 520, odometerKm: 88400, method: "Full discharge capacity test", reportRef: "ECM-25-1932" });
-  await addEvent(id, "dogana", "IMPORTED", { at: "2026-10-14T08:45:00Z", origin: "DE", declaration: "XK-IM-2026-118204", vin: "XKVP0EV23A0000417" });
-  await addEvent(id, "autotest-pr", "SOH_TEST", { at: "2026-11-21T11:00:00Z", sohPct: 86.9, remainingKWh: 66.9, cycles: 690, odometerKm: 121350, method: "OBD BMS read-out + 30-min load test", reportRef: "ATP-26-0091" });
+  await demoEvent("cellforge", id, "INSTALLED", { at: "2023-04-12T09:00:00Z", vin: "XKVP0EV23A0000417", make: "Arta", vehicleModel: "E-Compact 77" });
+  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2024-05-20T10:30:00Z", sohPct: 97.8, remainingKWh: 75.3, cycles: 180, odometerKm: 32100, method: "Full discharge capacity test", reportRef: "ECM-24-0577" });
+  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2025-09-03T14:10:00Z", sohPct: 92.4, remainingKWh: 71.1, cycles: 520, odometerKm: 88400, method: "Full discharge capacity test", reportRef: "ECM-25-1932" });
+  await demoEvent("dogana", id, "IMPORTED", { at: "2026-10-14T08:45:00Z", origin: "DE", declaration: "XK-IM-2026-118204", vin: "XKVP0EV23A0000417" });
+  await demoEvent("autotest-pr", id, "SOH_TEST", { at: "2026-11-21T11:00:00Z", sohPct: 86.9, remainingKWh: 66.9, cycles: 690, odometerKm: 121350, method: "OBD BMS read-out + 30-min load test", reportRef: "ATP-26-0091" });
 
   getDb()
     .prepare("INSERT INTO listings (passport_id, dealer, title, price_eur, claimed_soh, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .run(issued.passportId, "AutoBazar Fushë Kosovë", "Arta E-Compact 77 · 2023 · 121,000 km · Battery 96 %", 17900, 96, new Date().toISOString());
+    .run(issued.passportId!, "AutoBazar Fushë Kosovë", "Arta E-Compact 77 · 2023 · 121,000 km · Battery 96 %", 17900, 96, new Date().toISOString());
 
   return issued;
 }

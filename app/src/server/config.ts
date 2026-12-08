@@ -19,4 +19,10 @@ export const config = {
   dbPath: process.env.DB_PATH ?? "./data/voltpass.db",
   /** Optional: path where the Registry keeps its off-chain JSON (for the tamper lab). */
   registryDataDir: process.env.REGISTRY_DATA_DIR ?? "",
+  /** Where uploaded evidence files are stored (content-addressed by SHA-256). */
+  evidenceDir: process.env.EVIDENCE_DIR ?? "./data/evidence",
+  /** Demo mode: shows demo accounts on the sign-in page and enables the demo seed and tamper lab. */
+  demoMode: (process.env.DEMO_MODE ?? "true") !== "false",
+  /** Password of the demo organisation accounts. */
+  demoPassword: process.env.DEMO_PASSWORD ?? "voltpass-demo",
 };

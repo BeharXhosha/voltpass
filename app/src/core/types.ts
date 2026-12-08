@@ -1,7 +1,7 @@
 export type Role = "manufacturer" | "workshop" | "customs" | "repurposer" | "recycler" | "authority";
 
 export type Actor = {
-  /** TAR id of the organisation's own record (holds its public key) */
+  /** TAR id of the organisation's own record (holds its public keys) */
   orgTar: string;
   name: string;
   role: Role;
@@ -19,15 +19,29 @@ export type EventType =
   | "REPURPOSED_FROM"
   | "RECYCLED";
 
-export type PassportEvent = {
+/** A file (test report, customs declaration…) whose SHA-256 is anchored with the event. */
+export type Evidence = {
+  name: string;
+  mediaType: string;
+  size: number;
+  sha256: string;
+  /** where a reader can download it (served by the issuer; the hash is what proves it) */
+  url: string;
+};
+
+/** The part of an event that is signed. */
+export type EventDraft = {
   seq: number;
   type: EventType;
   at: string;
   actor: Actor;
   data: Record<string, unknown>;
-  /** on-chain checksum of the version this event was appended to (null for the first) */
+  /** on-chain checksum of the version this event is appended to (null for the first) */
   prevChecksum: string | null;
-  /** EIP-191 signature by the actor's key over JCS(event without `signature`) */
+};
+
+export type PassportEvent = EventDraft & {
+  /** EIP-191 signature by one of the actor's device keys over JCS(draft) */
   signature: string;
 };
 
@@ -38,6 +52,7 @@ export type SealedRef = {
 };
 
 export type BatteryStatus = "original" | "repurposed" | "waste" | "recycled";
+export type BatteryCategory = "EV" | "LMT" | "INDUSTRIAL";
 
 export type BatteryPassport = {
   "@context": string;
@@ -48,7 +63,7 @@ export type BatteryPassport = {
   battery: {
     serial: string;
     model: string;
-    category: "EV" | "LMT" | "INDUSTRIAL";
+    category: BatteryCategory;
     chemistry: string;
     ratedCapacityKWh: number;
     nominalVoltageV: number;
@@ -68,7 +83,25 @@ export type BatteryPassport = {
   events: PassportEvent[];
 };
 
-export type OrgRow = {
-  id: string; name: string; role: Role; country: string;
-  address: string; private_key: string; tar_id: string | null;
+/** A signing key registered for an organisation (one per device / integration). */
+export type OrgKey = {
+  address: string;
+  label: string;
+  addedAt: string;
+  revokedAt?: string | null;
 };
+
+/** Payload of an Organization TAR. Every key change is a new anchored version. */
+export type OrganizationRecord = {
+  "@context": string;
+  "@type": "Organization";
+  orgId: string;
+  "schema:name": string;
+  "schema:addressCountry": string;
+  role: Role;
+  "tar:organization_key": { "tar:public_key": string; "tar:issued": string };
+  keys: OrgKey[];
+};
+
+/** Something the client has to sign before the server anchors it. */
+export type SigningRequest = { id: string; draft: EventDraft; payload: string };

@@ -1,18 +1,21 @@
 /**
- * Independent verification of a battery passport.
+ * Independent verification of a battery passport. Needs only a Registry endpoint and a chain RPC,
+ * so it runs the same in the web app, the CLI, or any third party's system.
  *
  * For each version n reported by the Registry:
  *   1. recompute SHA-256(JCS(payload))                       (what the data says)
  *   2. read getChecksum(n-1) from the TAR contract over RPC  (what the chain says)
  *   3. compare; also compare with the Registry's own checksum field
  * Plus: version count Registry vs chain, the prevChecksum chain between versions,
- * every event signature against the signer's Organization TAR, and the predecessor/successor links.
+ * every event signature against the keys in the signer's Organization TAR (itself verified on-chain),
+ * event schema validity, and predecessor/successor links.
  */
 import { sameHash, tarChecksum } from "./canonical";
-import { readOnChain, type OnChainState } from "./chain";
-import { registry } from "./registry";
-import { recoverSigner } from "./orgs";
-import type { BatteryPassport } from "./types";
+import type { ChainClient, OnChainState } from "./chain";
+import type { RegistryClient } from "./registry";
+import { keyAllowed, orgKeys, recoverSigner } from "./events";
+import { EventDataSchemas } from "./schema";
+import type { BatteryPassport, OrganizationRecord } from "./types";
 
 export type VersionCheck = {
   version: number;
@@ -29,9 +32,9 @@ export type EventCheck = {
   type: string;
   actor: string;
   signer: string | null;
-  expected: string | null;
   signatureValid: boolean;
   prevLinkValid: boolean;
+  schemaValid: boolean;
 };
 
 export type Verification = {
@@ -46,26 +49,25 @@ export type Verification = {
   checkedAt: string;
 };
 
-async function orgAddress(orgTar: string, orgKeyCache: Map<string, string | null>): Promise<string | null> {
-  if (orgKeyCache.has(orgTar)) return orgKeyCache.get(orgTar)!;
-  const tar = await registry.get<Record<string, unknown>>(orgTar, "read signer organisation");
-  let addr: string | null = null;
-  if (tar) {
-    // the organisation record itself must match the chain before we trust its key
-    const chain = await readOnChain(orgTar);
-    if (sameHash(tarChecksum(tar.data), chain.checksums[tar.version - 1])) {
-      const key = (tar.data["tar:organization_key"] as Record<string, string> | undefined)?.["tar:public_key"];
-      addr = key ? key.split(":").pop()!.toLowerCase() : null;
-    }
-  }
-  orgKeyCache.set(orgTar, addr);
-  return addr;
-}
-
-export async function verifyPassport(tarId: string): Promise<Verification> {
-  const orgKeyCache = new Map<string, string | null>();
+export async function verifyPassport(tarId: string, deps: { registry: RegistryClient; chain: ChainClient }): Promise<Verification> {
+  const { registry, chain: chainClient } = deps;
+  const orgCache = new Map<string, OrganizationRecord | null>();
   const problems: string[] = [];
   const checkedAt = new Date().toISOString();
+
+  async function verifiedOrg(orgTar: string): Promise<OrganizationRecord | null> {
+    if (orgCache.has(orgTar)) return orgCache.get(orgTar)!;
+    let out: OrganizationRecord | null = null;
+    const tar = await registry.get<OrganizationRecord>(orgTar, "read signer organisation").catch(() => null);
+    if (tar) {
+      // the organisation record itself must match the chain before its keys are trusted
+      const st = await chainClient.read(orgTar).catch(() => null);
+      if (st && sameHash(tarChecksum(tar.data), st.checksums[tar.version - 1]) && st.totalVersions === tar.version) out = tar.data;
+    }
+    orgCache.set(orgTar, out);
+    return out;
+  }
+
   const latest = await registry.get<BatteryPassport>(tarId, "verify: read latest");
   if (!latest) {
     return { tarId, ok: false, summary: "Not found in the Registry", latest: null, versions: [], events: [], chain: null, problems: ["TAR not found"], checkedAt };
@@ -73,7 +75,7 @@ export async function verifyPassport(tarId: string): Promise<Verification> {
 
   let chain: OnChainState | null = null;
   try {
-    chain = await readOnChain(tarId);
+    chain = await chainClient.read(tarId);
   } catch (e) {
     problems.push(`Cannot read the TAR contract on-chain: ${(e as Error).message}`);
   }
@@ -113,21 +115,21 @@ export async function verifyPassport(tarId: string): Promise<Verification> {
     problems.push(`The Registry reports ${latest.version} versions, the contract holds ${chain.totalVersions}.`);
   }
 
-  // events: signatures + prevChecksum chain
   const events: EventCheck[] = [];
-  const evs = latest.data.events ?? [];
-  for (const e of evs) {
-    const signer = recoverSigner(e)?.toLowerCase() ?? null;
-    const expected = await orgAddress(e.actor.orgTar, orgKeyCache).catch(() => null);
-    const signatureValid = !!signer && !!expected && signer === expected;
-    // event k (seq) was appended to version k-1 for a passport whose events grow one per version
+  for (const e of latest.data.events ?? []) {
+    const signer = recoverSigner(e);
+    const org = await verifiedOrg(e.actor.orgTar);
+    const signatureValid = !!org && keyAllowed(orgKeys(org), signer, e.at);
+    // event k is appended to version k-1: its prevChecksum must be that version's on-chain checksum
     const prevLinkValid = e.seq === 1 ? e.prevChecksum === null : sameHash(e.prevChecksum, chain?.checksums[e.seq - 2] ?? null);
-    if (!signatureValid) problems.push(`Event #${e.seq} (${e.type}) is not signed by ${e.actor.name}.`);
+    const schemaValid = EventDataSchemas[e.type]?.safeParse(e.data).success ?? false;
+    if (!org) problems.push(`Event #${e.seq} (${e.type}): the signer's organisation record cannot be verified on-chain.`);
+    else if (!signatureValid) problems.push(`Event #${e.seq} (${e.type}) is not signed by a key of ${e.actor.name}.`);
     if (!prevLinkValid) problems.push(`Event #${e.seq} (${e.type}) does not chain to the previous anchored version.`);
-    events.push({ seq: e.seq, type: e.type, actor: e.actor.name, signer, expected, signatureValid, prevLinkValid });
+    if (!schemaValid) problems.push(`Event #${e.seq} (${e.type}) does not follow the Battery Passport profile schema.`);
+    events.push({ seq: e.seq, type: e.type, actor: e.actor.name, signer, signatureValid, prevLinkValid, schemaValid });
   }
 
-  // predecessor / successor links must agree between payload and chain
   if (chain) {
     const succ = latest.data.links?.successor ?? null;
     if (chain.successor && succ && chain.successor !== succ) problems.push("Successor link in the passport differs from the one recorded on-chain.");
