@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      REGISTRY_URL: http://localhost:6060/api/v1
+      CHAIN_RPC_URL: http://localhost:8545
+      DB_PATH: ${{ github.workspace }}/ci-data/voltpass.db
+      EVIDENCE_DIR: ${{ github.workspace }}/ci-data/evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Start local chain + Compellio Registry API
+        working-directory: .
+        run: |
+          docker compose -p voltpass up -d ethereum registry-api
+          for i in $(seq 1 60); do curl -sf http://localhost:6060/swagger/index.html >/dev/null && break; sleep 2; done
+
+      - run: npm ci
+      - name: Type-check and lint
+        run: npx tsc --noEmit && npm run lint
+      - name: Unit tests (core, no network)
+        run: npm test
+
+      - name: End-to-end lifecycle against the real Registry and chain
+        # sudo: the tamper checks edit the Registry's off-chain store inside the Docker volume
+        run: |
+          mkdir -p ../ci-data
+          sudo -E env "PATH=$PATH" REGISTRY_DATA_DIR=/var/lib/docker/volumes/voltpass_registry-data/_data npx tsx scripts/e2e.ts
+          sudo chown -R "$(id -u)" ../ci-data
+
+      - name: HTTP API smoke test
+        run: |
+          npm run build
+          (npm start -- -p 3000 > ../ci-data/app.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/v1/openapi.json >/dev/null && break; sleep 2; done
+          BASE=http://localhost:3000 npx tsx scripts/api-smoke.ts
+
+      - name: CLI verifies the demo passport by VIN
+        run: npx tsx cli/voltpass.ts verify XKVP0EV23A0000417
+
+      - name: Logs on failure
+        if: failure()
+        working-directory: .
+        run: |
+          docker compose -p voltpass logs --tail 100
+          cat ci-data/app.log || true
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app image
+        run: docker build -t voltpass-app:ci app

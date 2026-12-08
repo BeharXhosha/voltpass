@@ -3,6 +3,7 @@
 import { Wallet } from "ethers";
 import { createApiKey, ensureOrgs } from "../src/server/orgs";
 import { listPassports } from "../src/server/passports";
+import { seedDemo } from "../src/server/demo";
 
 const BASE = (process.env.BASE ?? "http://localhost:3000") + "/api/v1";
 let n = 0;
@@ -19,8 +20,13 @@ async function call(method: string, path: string, token?: string, body?: unknown
 
 (async () => {
   await ensureOrgs();
-  const tarId = listPassports().find((p) => p.vin)?.tar_id;
-  if (!tarId) throw new Error("Seed the demo first");
+  // an open (not repurposed / recycled) demo passport; seed one if there is none
+  let tarId: string | undefined;
+  for (const p of listPassports().filter((x) => x.vin)) {
+    const t = await call("GET", `/passports/${encodeURIComponent(p.tar_id)}`);
+    if (t.json?.data?.status === "original") { tarId = p.tar_id; break; }
+  }
+  tarId ??= (await seedDemo()).tarId;
   const id = encodeURIComponent(tarId);
   const token = createApiKey("autotest-pr", "api smoke");
 
