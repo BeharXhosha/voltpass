@@ -2,6 +2,8 @@
 
 **BlockJump Open Innovation Challenges 2026 · Challenge 2 · Digital Product Passports**
 
+[![CI](https://github.com/BeharXhosha/voltpass/actions/workflows/ci.yml/badge.svg)](https://github.com/BeharXhosha/voltpass/actions/workflows/ci.yml) · Code: https://github.com/BeharXhosha/voltpass
+
 From **18 February 2027** every EV battery, e-bike/e-scooter battery and industrial battery over 2 kWh placed on the
 EU market needs a digital **battery passport** (Regulation (EU) 2023/1542, Art. 77). Its most valuable field, the
 **State of Health**, keeps changing for 10–15 years after the battery leaves the factory, and is exactly what a used-EV

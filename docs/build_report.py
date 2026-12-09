@@ -26,7 +26,7 @@ TEAM = {
     "Team or applicant": "[Team name]",
     "Members and roles": "[Name (role), Name (role), ...]",
     "Contact email": "[contact email]",
-    "Code repository": "[https://github.com/<org>/voltpass]",
+    "Code repository": "https://github.com/BeharXhosha/voltpass",
     "Demo video": "[video URL]",
 }
 
