@@ -13,6 +13,12 @@ export const config = {
   registryWalletKey:
     process.env.REGISTRY_WALLET_KEY ??
     "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+  /** Human-readable name of the network the passports are anchored on. */
+  chainName: process.env.CHAIN_NAME ?? "Local EVM chain (Anvil)",
+  /** Optional block-explorer link for a transaction, with {hash} as placeholder (e.g. Etherlink Shadownet explorer). */
+  explorerTxUrl: process.env.EXPLORER_TX_URL ?? "",
+  /** First block to scan for contract events (set it on long public chains to keep log queries small). */
+  chainFromBlock: Number(process.env.CHAIN_FROM_BLOCK ?? 0),
   /** Public base URL of this app, encoded in passport QR codes. */
   publicUrl: process.env.PUBLIC_URL ?? "http://localhost:3000",
   /** SQLite file for the app's own off-chain data (org keys, sealed sections, listings, API log). */

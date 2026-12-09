@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { verifyPassport } from "@/server/clients";
+import { verifyPassport, chain } from "@/server/clients";
+import { ChainProof } from "@/components/ChainProof";
 import { getDb } from "@/server/db";
 import { config } from "@/server/config";
 import { Pill, short } from "@/components/Badge";
@@ -31,6 +32,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
   const tarId = decodeURIComponent(id);
   const v = await verifyPassport(tarId);
   const p = v.latest;
+  const history = await chain.history(tarId, config.chainFromBlock).catch(() => null);
   if (!p) return <div className="card">Passport {tarId} was not found in the Registry.</div>;
 
   const listing = getDb()
@@ -122,22 +124,9 @@ export default async function PassportPage({ params, searchParams }: { params: P
               <a className="btn-ghost px-3 py-1.5 text-xs" href={`/api/v1/passports/${encodeURIComponent(tarId)}/verify`}>Verification JSON</a>
             </div>
             <div className="mt-4"><ChainBlocks versions={v.versions} /></div>
-            <details className="mt-3 text-xs">
-              <summary className="cursor-pointer text-slate-500 hover:text-ink">Technical details: SHA-256(JCS(payload)) vs getChecksum(v-1)</summary>
-              <p className="mt-2 text-slate-500">Contract <span className="mono">{v.chain?.address}</span> on chain {v.chain?.chainId} · {v.chain?.totalVersions} versions on-chain · owner <span className="mono">{v.chain ? short(v.chain.owner, 8, 4) : "?"}</span></p>
-              <table className="mt-2 w-full">
-                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">v</th><th>Recomputed from data</th><th>Anchored on-chain</th><th /></tr></thead>
-                <tbody className="font-mono">
-                  {v.versions.map((x) => (
-                    <tr key={x.version} className="border-t border-slate-100">
-                      <td className="py-1.5">{x.version}</td>
-                      <td className={x.matchesChain ? "" : "text-red-700"}>{short(x.recomputed, 14, 8)}</td>
-                      <td>{x.onChain ? short(x.onChain, 14, 8) : "— none —"}</td>
-                      <td>{x.matchesChain ? "✔" : "✖"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <details className="mt-3 text-xs" open>
+              <summary className="cursor-pointer text-slate-500 hover:text-ink">On-chain proof: fingerprints, anchoring transactions, blocks, gas</summary>
+              <div className="mt-3"><ChainProof versions={v.versions} history={history} address={v.chain?.address} chainId={v.chain?.chainId} owner={v.chain?.owner} /></div>
             </details>
           </section>
 
@@ -173,6 +162,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
                       {ev?.signatureValid ? <Pill tone="green">✓ signed</Pill> : <Pill tone="red">signature invalid</Pill>}
                       <Pill tone="slate">version {e.seq}</Pill>
                       {ver && !ver.matchesChain && <Pill tone="red">changed after anchoring</Pill>}
+                      {e.type === "SOH_TEST" && ver?.matchesChain && <Link href={`/p/${encodeURIComponent(tarId)}/certificate?v=${e.seq}`} className="rounded-md bg-green-50 px-1.5 py-0.5 font-semibold text-green-800 hover:underline">📄 Certificate</Link>}
                     </div>
                     {Array.isArray(e.data.evidence) && (e.data.evidence as { name: string; url: string; sha256: string; size: number }[]).map((f) => (
                       <a key={f.sha256} href={f.url} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-blue-700 hover:underline" title={`SHA-256 ${f.sha256} (signed and anchored)`}>

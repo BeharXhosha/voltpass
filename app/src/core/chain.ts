@@ -2,7 +2,7 @@
  * Direct access to the DCAPv2 TAR contracts the Registry deploys.
  * Verification never trusts the Registry's own `checksum` field: it asks the contract.
  */
-import { Contract, JsonRpcProvider, Wallet } from "ethers";
+import { Contract, Interface, JsonRpcProvider, Wallet } from "ethers";
 import type { CallLogger } from "./registry";
 
 const ABI = [
@@ -15,6 +15,27 @@ const ABI = [
   "function isTransferred() view returns (bool)",
   "function replace(string successorId)",
 ];
+
+/** Events emitted by the DCAPv2 contract (topic0 = keccak of the signature). */
+export const DCAP_EVENTS = new Interface([
+  "event Updated(uint256 indexed version, string checksum)",
+  "event Transferred(string successor)",
+]);
+
+/** One on-chain record of a TAR contract: a version anchored, or the contract frozen with a successor. */
+export type ChainRecord = {
+  kind: "version" | "transfer";
+  /** 1-based Registry version (contract index + 1) */
+  version?: number;
+  checksum?: string;
+  successor?: string;
+  txHash: string;
+  blockNumber: number;
+  timestamp: number;
+  gasUsed: number;
+  from: string;
+  contract: string;
+};
 
 /** urn:tar:eip155.<chainId>:<address> → { chainId, address } */
 export function parseTarId(tarId: string): { chainId: number; address: string } {
@@ -66,6 +87,23 @@ export function createChainClient(opts: { rpcUrl: string; log?: CallLogger; owne
     }
   }
 
+  type RawLog = { address: string; topics: readonly string[]; data: string; transactionHash: string; blockNumber: number };
+  const blockTime = new Map<number, number>();
+  async function enrich(logs: readonly RawLog[]): Promise<ChainRecord[]> {
+    const pr = getProvider();
+    const out: ChainRecord[] = [];
+    const receipts = await Promise.all(logs.map((l) => pr.getTransactionReceipt(l.transactionHash)));
+    for (const [i, l] of logs.entries()) {
+      const parsed = DCAP_EVENTS.parseLog({ topics: [...l.topics], data: l.data });
+      if (!parsed) continue;
+      if (!blockTime.has(l.blockNumber)) blockTime.set(l.blockNumber, (await pr.getBlock(l.blockNumber))?.timestamp ?? 0);
+      const base = { txHash: l.transactionHash, blockNumber: l.blockNumber, timestamp: blockTime.get(l.blockNumber)!, gasUsed: Number(receipts[i]?.gasUsed ?? 0), from: receipts[i]?.from ?? "", contract: l.address };
+      if (parsed.name === "Updated") out.push({ kind: "version", version: Number(parsed.args[0]) + 1, checksum: String(parsed.args[1]).toLowerCase(), ...base });
+      else out.push({ kind: "transfer", successor: String(parsed.args[0]), ...base });
+    }
+    return out;
+  }
+
   return {
     rpcUrl: opts.rpcUrl,
 
@@ -99,6 +137,27 @@ export function createChainClient(opts: { rpcUrl: string; log?: CallLogger; owne
       const receipt = await tx.wait();
       log({ target: "chain", method: "tx", path: `replace(successor) @ ${parseTarId(tarId).address}`, status: 200, ms: Date.now() - started, note: receipt?.hash });
       return receipt?.hash ?? tx.hash;
+    },
+
+    /**
+     * Reads the contract's own event log: which transaction anchored each version, in which block, when,
+     * by which wallet, and at what gas cost. Independent of the Registry: only the chain RPC is used.
+     */
+    async history(tarId: string, fromBlock = 0): Promise<ChainRecord[]> {
+      const { address } = parseTarId(tarId);
+      const logs = await timed("eth_getLogs(Updated|Transferred)", tarId, () => getProvider().getLogs({ address, fromBlock, toBlock: "latest" }));
+      return enrich(logs);
+    },
+
+    /** Latest anchoring events across every TAR contract on this chain (a live ledger of the network). */
+    async ledger(span = 5000): Promise<{ chainId: number; latestBlock: number; records: ChainRecord[] }> {
+      const pr = getProvider();
+      const started = Date.now();
+      const [latestBlock, net] = await Promise.all([pr.getBlockNumber(), pr.getNetwork()]);
+      const topics = [[DCAP_EVENTS.getEvent("Updated")!.topicHash, DCAP_EVENTS.getEvent("Transferred")!.topicHash]];
+      const logs = await pr.getLogs({ fromBlock: Math.max(0, latestBlock - span), toBlock: "latest", topics });
+      log({ target: "chain", method: "eth_call", path: `eth_getLogs(all DCAPv2 events, last ${span} blocks)`, status: 200, ms: Date.now() - started });
+      return { chainId: Number(net.chainId), latestBlock, records: (await enrich(logs)).reverse() };
     },
 
     async reachable(): Promise<boolean> {

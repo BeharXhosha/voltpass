@@ -50,6 +50,9 @@ export type SealedRef = {
   section: "composition" | "dueDiligence" | "dismantling";
   audience: "legitimate-interest" | "authorities";
   digest: string;
+  /** Merkle root over the section's fields (per-field salts): lets a holder disclose one field with a proof. */
+  merkleRoot?: string;
+  fields?: number;
 };
 
 export type BatteryStatus = "original" | "repurposed" | "waste" | "recycled";

@@ -47,6 +47,10 @@ export function openApiSpec(serverUrl: string) {
       },
       "/passports/{id}": { get: { summary: "Latest passport version from the Compellio Registry", parameters: [tarId], responses: { 200: ok("TAR"), 404: err } } },
       "/passports/{id}/verify": { get: { summary: "Independent verification against the TAR contract (every version, signatures, schema, hash chain)", parameters: [tarId], responses: { 200: ok("Verification") } } },
+      "/passports/{id}/chain": { get: { summary: "On-chain history of the TAR contract: anchoring transaction, block, time and gas per version (DCAPv2 Updated/Transferred events)", parameters: [tarId], responses: { 200: ok("Chain history") } } },
+      "/passports/{id}/certificate": { get: { summary: "Battery Health Certificate (JSON) for a State-of-Health test: the signed event plus where it is anchored. ?version=n, default latest test", parameters: [tarId], responses: { 200: ok("Certificate") } } },
+      "/certificates/verify": { post: { summary: "Verify a Battery Health Certificate against the Registry and the TAR contract (public)", requestBody: { content: { "application/json": { schema: { type: "object" } } } }, responses: { 200: ok("Certificate verification") } } },
+      "/ledger": { get: { summary: "Latest anchoring transactions across all TAR contracts on the chain", responses: { 200: ok("Ledger") } } },
       "/passports/{id}/events": {
         post: {
           summary: "PREPARE a lifecycle event",

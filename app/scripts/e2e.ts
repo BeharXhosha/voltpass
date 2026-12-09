@@ -1,7 +1,8 @@
 /* End-to-end check of the whole lifecycle against a running Registry + chain. Run: npm run e2e */
 import { Wallet } from "ethers";
 import { seedDemo, tamperLatest, restoreAll, tamperAvailable, demoEvent, demoRepurpose } from "../src/server/demo";
-import { verifyPassport, registry } from "../src/server/clients";
+import { verifyPassport, registry, chain, certificateFor, verifyHealthCertificate, verifySelectiveDisclosure } from "../src/server/clients";
+import { merkleProof, merkleRoot } from "../src/core/merkle";
 import { getOrg, registerDeviceKey, deviceRegistrationMessage, revokeKey } from "../src/server/orgs";
 import { commit, prepareEvent } from "../src/server/ops";
 import { getPassportRow, sealedSectionsFor } from "../src/server/passports";
@@ -33,6 +34,13 @@ async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
   assert(v.events.every((e) => e.signatureValid && e.schemaValid && e.prevLinkValid), "all 6 events: signature, schema and hash-chain valid");
   assert(v.latest?.stateOfHealth?.pct === 86.9, "latest SoH is 86.9");
   assert(v.latest?.stateOfHealth?.socPct === 62 && v.latest?.sourcing?.cellOriginCountry === "DE", "SoC at test and cell origin are anchored");
+
+  const cert = await certificateFor(id);
+  const cv = await verifyHealthCertificate(cert);
+  assert(cv.ok && cert.anchor.tarVersion === 6 && cert.result.sohPct === 86.9, `health certificate for v6 verifies (${cv.checks.length} checks: signature, Registry record, on-chain checksum, signer key)`);
+  const forged = JSON.parse(JSON.stringify(cert)); forged.result.sohPct = 95;
+  const forged2 = JSON.parse(JSON.stringify(cert)); forged2.event.data.sohPct = 95; forged2.result.sohPct = 95;
+  assert(!(await verifyHealthCertificate(forged)).ok && !(await verifyHealthCertificate(forged2)).ok, "edited certificate (printed value, or value and signed event) is rejected");
 
   const found = await registry.find<BatteryPassport>("XKVP0EV23A0000417");
   assert(found.some((t) => t.id === id), "find by VIN returns the passport");
@@ -80,12 +88,22 @@ async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
   const comp = sealedSectionsFor(row.passport_id).find((s) => s.section === "composition")!;
   const anchored = v.latest!.sealed.find((s) => s.section === "composition")!.digest;
   assert(sealedDigest("composition", comp.salt, JSON.parse(comp.data)) === anchored, "sealed composition matches anchored digest");
+  const compData = JSON.parse(comp.data);
+  const fp = merkleProof("composition", comp.salt, compData, "cobalt_kg");
+  const disclosure = { type: "SelectiveDisclosureProof" as const, tarId: id, passportId: row.passport_id, root: merkleRoot("composition", comp.salt, compData).root, disclosedBy: "e2e", disclosedAt: new Date().toISOString(), ...fp };
+  const dv = await verifySelectiveDisclosure(disclosure);
+  const dBad = await verifySelectiveDisclosure({ ...disclosure, value: 2.1 });
+  assert(dv.ok && !dBad.ok, "selective disclosure: one sealed field (cobalt) proves against the anchored Merkle root; an edited value does not");
 
   const rp = await demoRepurpose(id, { model: "Diell Home 60", ratedCapacityKWh: 60, application: "Residential solar storage" });
   const vOld = await verifyPassport(id);
   const vNew = await verifyPassport(rp.tarId);
   assert(vOld.ok && vOld.chain?.transferred && vOld.chain.successor === rp.tarId, "original closed, verified, and frozen on-chain with successor link");
   assert(vNew.ok && vNew.latest?.links.predecessor === id, "second-life passport verifies and points to predecessor");
+  const hist = await chain.history(id);
+  const hv = hist.filter((h) => h.kind === "version");
+  assert(hv.length === vOld.versions.length && hv.every((h) => h.checksum === vOld.versions[h.version! - 1].onChain?.toLowerCase()) && hist.some((h) => h.kind === "transfer" && h.successor === rp.tarId),
+    `contract event log: ${hv.length} Updated events match getChecksum, plus the Transferred(successor) event`);
   await rejects(() => demoEvent("autotest-pr", id, "REPAIR", { work: "after freeze" }), "frozen original refuses further events", /frozen/);
 
   await demoEvent("rikthim", rp.tarId, "RECYCLED", { process: "Hydrometallurgy", recovered: { lithium_kg: 6.2, nickel_kg: 36.5, cobalt_kg: 4.6 } });

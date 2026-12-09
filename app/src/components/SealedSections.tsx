@@ -43,7 +43,7 @@ export function SealedSections({ tarId, sealed }: { tarId: string; sealed: Seale
               <span className="font-medium">🔒 {TITLE[s.section] ?? s.section}</span>
               <button className="btn-ghost px-2 py-1 text-xs" onClick={() => open(s)}>Open</button>
             </div>
-            <p className="text-xs text-slate-500">for: {s.audience} · anchored digest <span className="mono">{s.digest.slice(0, 14)}…</span></p>
+            <p className="text-xs text-slate-500">for: {s.audience} · anchored digest <span className="mono">{s.digest.slice(0, 14)}…</span>{s.merkleRoot && <> · Merkle root <span className="mono">{s.merkleRoot.slice(0, 10)}…</span> ({s.fields} fields)</>}</p>
             {o && "error" in o && <p className="mt-2 text-xs text-red-700">{o.error}</p>}
             {o && "data" in o && (
               <div className="mt-2 space-y-1">
@@ -51,7 +51,26 @@ export function SealedSections({ tarId, sealed }: { tarId: string; sealed: Seale
                   {o.match ? "✔ Matches the anchored digest (checked in your browser)" : "✖ Does not match the anchored digest"}
                 </p>
                 <p className="text-[11px] text-slate-500">Disclosed to {o.to}</p>
-                <pre className="max-h-48 overflow-auto rounded bg-slate-50 p-2 text-[11px]">{JSON.stringify(o.data, null, 2)}</pre>
+                {s.merkleRoot && o.data && typeof o.data === "object" ? (
+                  <div className="max-h-56 overflow-auto rounded bg-slate-50 p-2">
+                    <p className="mb-1 text-[11px] text-slate-500">Share one field with a proof, without revealing the rest:</p>
+                    <table className="w-full text-[11px]">
+                      <tbody>
+                        {Object.entries(o.data as Record<string, unknown>).map(([k, val]) => (
+                          <tr key={k} className="border-t border-slate-200/70">
+                            <td className="py-1 pr-2 font-mono text-slate-500">{k}</td>
+                            <td className="pr-2">{typeof val === "string" ? val : JSON.stringify(val)}</td>
+                            <td className="text-right">
+                              <a className="whitespace-nowrap text-blue-700 hover:underline" href={`/api/v1/passports/${encodeURIComponent(tarId)}/sealed/${s.section}/proof?field=${encodeURIComponent(k)}`} download>🔗 proof</a>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <pre className="max-h-48 overflow-auto rounded bg-slate-50 p-2 text-[11px]">{JSON.stringify(o.data, null, 2)}</pre>
+                )}
               </div>
             )}
           </div>

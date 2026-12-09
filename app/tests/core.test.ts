@@ -113,3 +113,19 @@ test("verifier rejects events signed by a key the organisation never published",
   assert.equal(v.ok, false);
   assert.ok(v.problems.some((p) => p.includes("not signed")));
 });
+
+test("Merkle selective disclosure: every field proves, edits and wrong roots fail, other fields stay hidden", async () => {
+  const { merkleRoot, merkleProof, verifyFieldProof } = await import("../src/core/merkle");
+  const composition = { lithium_kg: 7.1, nickel_kg: 38.4, cobalt_kg: 4.8, manganese_kg: 4.5, graphite_kg: 52, aluminium_kg: 101.2, copper_kg: 29.7 };
+  const { root, fields } = merkleRoot("composition", "s4lt", composition);
+  assert.equal(fields, 7);
+  for (const k of Object.keys(composition)) assert.ok(verifyFieldProof(merkleProof("composition", "s4lt", composition, k), root), k);
+  const p = merkleProof("composition", "s4lt", composition, "cobalt_kg");
+  assert.equal(JSON.stringify(p).includes("38.4"), false, "a proof reveals no other value");
+  assert.equal(verifyFieldProof({ ...p, value: 3.9 }, root), false, "edited value");
+  assert.equal(verifyFieldProof(p, merkleRoot("composition", "other-salt", composition).root), false, "other passport's root");
+  assert.equal(verifyFieldProof({ ...p, key: "nickel_kg" }, root), false, "relabelled field");
+  const steps = ["Discharge", "Remove cover", "Disconnect BMS"];
+  const r2 = merkleRoot("dismantling", "x", steps).root;
+  assert.ok(verifyFieldProof(merkleProof("dismantling", "x", steps, "2"), r2));
+});

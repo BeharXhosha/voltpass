@@ -17,6 +17,7 @@ const NAV = [
   { href: "/market", label: "Buyer" },
   { href: "/second-life", label: "Second life" },
   { href: "/recycler", label: "Recycler" },
+  { href: "/ledger", label: "Ledger" },
   { href: "/console", label: "Console" },
   { href: "/developers", label: "API" },
 ];
@@ -26,7 +27,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-20 print:hidden border-b border-slate-200 bg-white/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
             <Link href="/" className="flex items-center gap-2 font-semibold">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink text-lg text-white">⚡</span>
@@ -61,7 +62,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-        <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-slate-500">
+        <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-slate-500 print:hidden">
           VoltPass PoC · BlockJump Open Innovation Challenge 2 · every passport version is a TAR in the Compellio Registry and is verified against its smart contract.
           {config.demoMode && <span className="block mt-1">Demo mode: all organisations, batteries, vehicles and measurements shown are fictional test data.</span>}
         </footer>

@@ -1,5 +1,6 @@
 /** Passport index, sealed sections and evidence files (the app's own off-chain data). */
 import fs from "node:fs";
+import { merkleRoot } from "@/core/merkle";
 import path from "node:path";
 import { getDb } from "./db";
 import { config } from "./config";
@@ -42,7 +43,8 @@ export function sealSection(passportId: string, section: SealedRef["section"], a
   getDb()
     .prepare("INSERT OR REPLACE INTO sealed (passport_id, section, audience, salt, data) VALUES (?, ?, ?, ?, ?)")
     .run(passportId, section, audience, salt, JSON.stringify(data));
-  return { section, audience, digest: sealedDigest(section, salt, data) };
+  const { root, fields } = merkleRoot(section, salt, data);
+  return { section, audience, digest: sealedDigest(section, salt, data), merkleRoot: root, fields };
 }
 
 export function sealedSectionsFor(passportId: string) {
