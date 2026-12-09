@@ -76,7 +76,7 @@ cd app && npx tsx cli/voltpass.ts verify XKVP0EV23A0000417 --registry http://loc
 | Suite | What | Run (from `app/`) |
 |---|---|---|
 | Unit | Core verifier, signatures, revocation, tamper, schema; in-memory Registry and chain | `npm test` |
-| End-to-end | 20 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
+| End-to-end | 23 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, ownership transfer, SoC and cell origin anchored, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
 | HTTP API | 14 checks: API-key auth, prepare/sign/commit, foreign signature refused, 401/403 rules, sealed access | `BASE=http://localhost:3000 npx tsx scripts/api-smoke.ts` |
 | CI | GitHub Actions runs all of the above on every push, plus the Docker image build | `.github/workflows/ci.yml` |
 

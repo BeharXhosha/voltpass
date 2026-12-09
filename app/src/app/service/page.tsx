@@ -55,6 +55,7 @@ export default async function Service({ searchParams }: { searchParams: Promise<
                           <In name="n:remainingKWh" label="Measured capacity kWh" value={String(Math.round(p.battery.ratedCapacityKWh * 0.858 * 10) / 10)} />
                           <In name="n:cycles" label="Cycles" value="720" />
                           <In name="n:odometerKm" label="Odometer km" value="126000" />
+                          <In name="n:socPct" label="State of charge at test %" value="60" />
                         </div>
                         <In name="method" label="Method" value="OBD BMS read-out + 30-min load test" />
                         <In name="reportRef" label="Report ref." value="ATP-26-0104" />
@@ -63,6 +64,23 @@ export default async function Service({ searchParams }: { searchParams: Promise<
                           <input type="file" name="evidence" className="input" accept="application/pdf,image/*" />
                           <p className="mt-1 text-[11px] text-slate-500">Stored by its SHA-256; the hash is signed and anchored with the event, so the file can never be swapped.</p>
                         </div>
+                      </SignedForm>
+                      <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={events} wrap="event" eventType="OWNERSHIP_TRANSFER" submitLabel="Sign & anchor handover" ghost>
+                        <h3 className="font-semibold">Ownership transfer (handover inspection)</h3>
+                        <div className="grid grid-cols-2 gap-2">
+                          <In name="fromHolder" label="From" value={p.holder ?? "Auto Import Prishtina (dealer)"} />
+                          <In name="toHolder" label="To" value="Private owner" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="label">Reason</label>
+                            <select name="reason" className="input" defaultValue="sale">
+                              <option value="sale">Sale</option><option value="lease">Lease</option><option value="fleet">Fleet transfer</option><option value="inheritance">Inheritance</option><option value="other">Other</option>
+                            </select>
+                          </div>
+                          <In name="n:odometerKm" label="Odometer km" value="126000" />
+                        </div>
+                        <input type="file" name="evidence" className="input" />
                       </SignedForm>
                       <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={events} wrap="event" eventType="REPAIR" submitLabel="Sign & anchor repair" ghost>
                         <h3 className="font-semibold">Repair</h3>

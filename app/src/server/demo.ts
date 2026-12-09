@@ -18,6 +18,7 @@ export const DEMO_BATTERY: IssueInput = {
   weightKg: 493,
   expectedLifetimeCycles: 1500,
   manufacturingPlace: "Salzgitter, Germany",
+  sourcing: { cellSupplier: "CellForge Cells GmbH (fictional)", cellOriginCountry: "DE", cathodeOriginCountry: "FI" },
   carbonKgCO2ePerKWh: 71,
   recycledContent: { cobaltPct: 16, lithiumPct: 6, nickelPct: 6, leadPct: 0 },
   hazardousSubstances: ["LiPF6 electrolyte", "Cobalt compounds", "Nickel compounds"],
@@ -59,10 +60,10 @@ export async function seedDemo() {
   const issued = await demoIssue({ ...DEMO_BATTERY, serial }, "2023-03-02T07:00:00Z");
   const id = issued.tarId;
   await demoEvent("cellforge", id, "INSTALLED", { at: "2023-04-12T09:00:00Z", vin: "XKVP0EV23A0000417", make: "Arta", vehicleModel: "E-Compact 77" });
-  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2024-05-20T10:30:00Z", sohPct: 97.8, remainingKWh: 75.3, cycles: 180, odometerKm: 32100, method: "Full discharge capacity test", reportRef: "ECM-24-0577" });
-  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2025-09-03T14:10:00Z", sohPct: 92.4, remainingKWh: 71.1, cycles: 520, odometerKm: 88400, method: "Full discharge capacity test", reportRef: "ECM-25-1932" });
+  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2024-05-20T10:30:00Z", sohPct: 97.8, remainingKWh: 75.3, cycles: 180, odometerKm: 32100, socPct: 100, method: "Full discharge capacity test", reportRef: "ECM-24-0577" });
+  await demoEvent("echeck-muc", id, "SOH_TEST", { at: "2025-09-03T14:10:00Z", sohPct: 92.4, remainingKWh: 71.1, cycles: 520, odometerKm: 88400, socPct: 100, method: "Full discharge capacity test", reportRef: "ECM-25-1932" });
   await demoEvent("dogana", id, "IMPORTED", { at: "2026-10-14T08:45:00Z", origin: "DE", declaration: "XK-IM-2026-118204", vin: "XKVP0EV23A0000417" });
-  await demoEvent("autotest-pr", id, "SOH_TEST", { at: "2026-11-21T11:00:00Z", sohPct: 86.9, remainingKWh: 66.9, cycles: 690, odometerKm: 121350, method: "OBD BMS read-out + 30-min load test", reportRef: "ATP-26-0091" });
+  await demoEvent("autotest-pr", id, "SOH_TEST", { at: "2026-11-21T11:00:00Z", sohPct: 86.9, remainingKWh: 66.9, cycles: 690, odometerKm: 121350, socPct: 62, method: "OBD BMS read-out + 30-min load test", reportRef: "ATP-26-0091" });
 
   getDb()
     .prepare("INSERT INTO listings (passport_id, dealer, title, price_eur, claimed_soh, created_at) VALUES (?, ?, ?, ?, ?, ?)")

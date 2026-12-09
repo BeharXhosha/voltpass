@@ -47,7 +47,11 @@ export function applyEvent(passport: BatteryPassport, event: PassportEvent): Bat
   const d = event.data;
   switch (event.type) {
     case "SOH_TEST":
-      p.stateOfHealth = { pct: Number(d.sohPct), measuredAt: event.at, by: event.actor.name, cycles: Number(d.cycles ?? 0) };
+      p.stateOfHealth = {
+        pct: Number(d.sohPct), measuredAt: event.at, by: event.actor.name, cycles: Number(d.cycles ?? 0),
+        ...(d.socPct !== undefined ? { socPct: Number(d.socPct) } : {}),
+        ...(d.method ? { method: String(d.method) } : {}),
+      };
       break;
     case "REPURPOSED_FROM":
       // the repurposer assesses the battery's health when it starts its second life (Art. 14)
@@ -55,6 +59,9 @@ export function applyEvent(passport: BatteryPassport, event: PassportEvent): Bat
       break;
     case "INSTALLED":
       p.vehicle = { vin: String(d.vin), make: String(d.make), model: String(d.vehicleModel) };
+      break;
+    case "OWNERSHIP_TRANSFER":
+      p.holder = String(d.toHolder);
       break;
     case "REPURPOSED":
       p.status = "repurposed";

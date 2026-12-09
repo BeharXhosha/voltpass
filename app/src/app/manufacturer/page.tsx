@@ -38,6 +38,11 @@ export default async function Manufacturer() {
             <Field name="n:weightKg" label="Weight (kg)" value={String(d.weightKg)} />
             <Field name="n:expectedLifetimeCycles" label="Expected lifetime (cycles)" value={String(d.expectedLifetimeCycles)} />
             <Field name="manufacturingPlace" label="Manufacturing place" value={d.manufacturingPlace} />
+            <Field name="sourcing.cellSupplier" label="Cell supplier" value={d.sourcing?.cellSupplier ?? ""} />
+            <div className="grid grid-cols-2 gap-2">
+              <Field name="sourcing.cellOriginCountry" label="Cell origin (ISO)" value={d.sourcing?.cellOriginCountry ?? ""} />
+              <Field name="sourcing.cathodeOriginCountry" label="Cathode origin (ISO)" value={d.sourcing?.cathodeOriginCountry ?? ""} />
+            </div>
             <Field name="n:carbonKgCO2ePerKWh" label="Carbon footprint (kg CO₂e / kWh)" value={String(d.carbonKgCO2ePerKWh)} />
             <div className="grid grid-cols-4 gap-2 md:col-span-2">
               <Field name="n:recycledContent.cobaltPct" label="Recycled Co %" value={String(d.recycledContent.cobaltPct)} />

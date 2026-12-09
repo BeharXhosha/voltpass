@@ -32,6 +32,7 @@ async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
   assert(v.ok && v.versions.length === 6, `clean passport verifies (${v.summary})`);
   assert(v.events.every((e) => e.signatureValid && e.schemaValid && e.prevLinkValid), "all 6 events: signature, schema and hash-chain valid");
   assert(v.latest?.stateOfHealth?.pct === 86.9, "latest SoH is 86.9");
+  assert(v.latest?.stateOfHealth?.socPct === 62 && v.latest?.sourcing?.cellOriginCountry === "DE", "SoC at test and cell origin are anchored");
 
   const found = await registry.find<BatteryPassport>("XKVP0EV23A0000417");
   assert(found.some((t) => t.id === id), "find by VIN returns the passport");
@@ -59,6 +60,11 @@ async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
   await rejects(async () => commit(getOrg("autotest-pr"), p4.opId, await signDraft(device, p4.request.draft)), "revoked key can no longer sign", /registered key/);
   v = await verifyPassport(id);
   assert(v.ok, "events signed before the revocation still verify");
+
+  await demoEvent("autotest-pr", id, "OWNERSHIP_TRANSFER", { fromHolder: "Auto Import Prishtina", toHolder: "Private owner", reason: "sale", odometerKm: 121900 });
+  v = await verifyPassport(id);
+  assert(v.ok && v.latest?.holder === "Private owner", "ownership transfer is signed, anchored and verifies");
+  await rejects(() => prepareEvent(getOrg("rikthim"), id, "OWNERSHIP_TRANSFER", { fromHolder: "a", toHolder: "b", reason: "sale" }), "a recycler may not record an ownership transfer", /may not/);
 
   if (tamperAvailable()) {
     const t = tamperLatest(id, 96);

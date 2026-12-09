@@ -8,7 +8,7 @@ const ENDPOINTS: [string, string, string, string][] = [
   ["GET", "/passports/{tarId}", "public", "Latest passport version, as stored in the Registry"],
   ["GET", "/passports/{tarId}/verify", "public", "Full independent verification against the TAR contract"],
   ["POST", "/passports", "manufacturer", "PREPARE issuing a passport"],
-  ["POST", "/passports/{tarId}/events", "by role", "PREPARE a lifecycle event (SOH_TEST, REPAIR, INSTALLED, IMPORTED, EXPORTED, RECYCLED)"],
+  ["POST", "/passports/{tarId}/events", "by role", "PREPARE a lifecycle event (SOH_TEST, REPAIR, INSTALLED, OWNERSHIP_TRANSFER, IMPORTED, EXPORTED, RECYCLED)"],
   ["POST", "/passports/{tarId}/repurpose", "repurposer", "PREPARE a second-life passport (commit returns a second draft that closes the original)"],
   ["POST", "/ops/{opId}/commit", "org", "COMMIT: send the signature over request.payload; the server verifies it and anchors"],
   ["GET", "/passports/{tarId}/sealed/{section}", "by role", "Open a sealed section (Annex XIII access levels), with its salt"],

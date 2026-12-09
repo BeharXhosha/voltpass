@@ -2,7 +2,7 @@ import type { VersionCheck } from "@/core/verify";
 
 const NAMES: Record<string, string> = {
   ISSUED: "Issued", INSTALLED: "Installed", SOH_TEST: "Health test", IMPORTED: "Imported", EXPORTED: "Exported",
-  REPAIR: "Repair", REPURPOSED: "Repurposed", REPURPOSED_FROM: "Second life", RECYCLED: "Recycled",
+  REPAIR: "Repair", OWNERSHIP_TRANSFER: "New owner", REPURPOSED: "Repurposed", REPURPOSED_FROM: "Second life", RECYCLED: "Recycled",
 };
 
 /** Every TAR version as a block: fingerprint recomputed now vs. the one stored in the smart contract. */

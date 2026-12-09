@@ -19,6 +19,7 @@ const EVENT_LABEL: Record<string, string> = {
   EXPORTED: "Exported",
   IMPORTED: "Imported (customs)",
   REPAIR: "Repair",
+  OWNERSHIP_TRANSFER: "Ownership transferred",
   REPURPOSED: "Repurposed → new passport",
   REPURPOSED_FROM: "Second life started",
   RECYCLED: "Recycled",
@@ -66,12 +67,12 @@ export default async function PassportPage({ params, searchParams }: { params: P
             <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">{p.battery.model}</h1>
             <p className="mt-1 text-sm text-slate-300">
               {p.vehicle ? <>{p.vehicle.make} {p.vehicle.model} · VIN <span className="font-mono">{p.vehicle.vin}</span> · </> : null}
-              Passport {p.passportId} · <span className="capitalize">{p.status}</span>
+              Passport {p.passportId} · <span className="capitalize">{p.status}</span>{p.holder ? <> · held by {p.holder}</> : null}
             </p>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-200">
               {v.ok ? (
-                lastTest ? <>Battery health <b className="text-white">{anchoredSoh} %</b>, measured {lastTest.measuredAt.slice(0, 10)} by <b className="text-white">{lastTest.by}</b>. All {v.versions.length} versions of this passport match the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
-                : <>All {v.versions.length} versions of this passport match the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
+                lastTest ? <>Battery health <b className="text-white">{anchoredSoh} %</b>, measured {lastTest.measuredAt.slice(0, 10)} by <b className="text-white">{lastTest.by}</b>. {v.versions.length === 1 ? "Its one version matches" : `All ${v.versions.length} versions of this passport match`} the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
+                : <>{v.versions.length === 1 ? "Its one version matches" : `All ${v.versions.length} versions of this passport match`} the fingerprints stored in its smart contract, and every record is signed by the organisation that made it.</>
               ) : (
                 <>Version {brokenAt ?? "?"} was changed after it was anchored on the blockchain. The data the Registry returns no longer matches its smart contract, so nothing on this page can be relied on.</>
               )}
@@ -101,7 +102,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
       {/* ---------------- key facts ---------------- */}
       <section className="anim-rise grid grid-cols-2 gap-3 md:grid-cols-4" style={{ animationDelay: "150ms" }}>
         <Fact icon="🔋" k="Capacity" v={`${p.battery.ratedCapacityKWh} kWh`} sub={lastTest && p.status === "original" ? `${Math.round((p.battery.ratedCapacityKWh * (anchoredSoh ?? 100)) / 10) / 10} kWh usable today` : p.status === "original" ? p.battery.category : "usable capacity of this product"} />
-        <Fact icon="⚗️" k="Chemistry" v={p.battery.chemistry} sub={`${p.battery.weightKg} kg`} />
+        <Fact icon="⚗️" k="Chemistry" v={p.battery.chemistry} sub={p.sourcing ? `${p.battery.weightKg} kg · cells from ${p.sourcing.cellOriginCountry}${p.sourcing.cathodeOriginCountry ? `, cathode ${p.sourcing.cathodeOriginCountry}` : ""}` : `${p.battery.weightKg} kg`} />
         <Fact icon="🌍" k="Carbon footprint" v={`${p.carbonFootprint.kgCO2ePerKWh} kg CO₂e/kWh`} sub={`Performance class ${p.carbonFootprint.performanceClass}`} />
         <Fact icon="♻️" k="Recycled content" v={`Co ${p.recycledContent.cobaltPct}% · Li ${p.recycledContent.lithiumPct}% · Ni ${p.recycledContent.nickelPct}%`} sub={`Made by ${p.manufacturer.name}`} />
       </section>
@@ -223,7 +224,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
 }
 
 const EVENT_ICON: Record<string, string> = {
-  ISSUED: "🏭", INSTALLED: "🚗", SOH_TEST: "🩺", EXPORTED: "📤", IMPORTED: "🛃", REPAIR: "🔧", REPURPOSED: "🔁", REPURPOSED_FROM: "☀️", RECYCLED: "♻️",
+  ISSUED: "🏭", INSTALLED: "🚗", SOH_TEST: "🩺", EXPORTED: "📤", IMPORTED: "🛃", REPAIR: "🔧", OWNERSHIP_TRANSFER: "🤝", REPURPOSED: "🔁", REPURPOSED_FROM: "☀️", RECYCLED: "♻️",
 };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -241,11 +242,13 @@ function Fact({ icon, k, v, sub }: { icon: string; k: string; v: string; sub?: s
 function describe(type: string, d: Record<string, unknown>): string {
   switch (type) {
     case "SOH_TEST":
-      return `${d.sohPct} % health (${d.remainingKWh} kWh usable) · ${d.cycles} cycles · ${Number(d.odometerKm).toLocaleString("en-GB")} km · ${d.method} · report ${d.reportRef}`;
+      return `${d.sohPct} % health (${d.remainingKWh} kWh usable) · ${d.cycles} cycles · ${Number(d.odometerKm).toLocaleString("en-GB")} km${d.socPct !== undefined ? ` · tested at ${d.socPct} % charge` : ""} · ${d.method} · report ${d.reportRef}`;
     case "INSTALLED":
       return `VIN ${d.vin} · ${d.make} ${d.vehicleModel}`;
     case "IMPORTED":
       return `From ${d.origin} · declaration ${d.declaration} · VIN ${d.vin}`;
+    case "OWNERSHIP_TRANSFER":
+      return `${d.fromHolder} → ${d.toHolder} (${d.reason})${d.odometerKm !== undefined ? ` · ${Number(d.odometerKm).toLocaleString("en-GB")} km` : ""}`;
     case "REPAIR":
       return `${d.work}${d.partsReplaced ? ` · parts: ${d.partsReplaced}` : ""}`;
     case "REPURPOSED":

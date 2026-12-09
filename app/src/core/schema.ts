@@ -35,6 +35,7 @@ export const IssueInputSchema = z.object({
   composition: z.record(z.number().nonnegative()),
   dismantling: z.array(z.string().max(500)).max(50),
   dueDiligence: z.record(z.unknown()),
+  sourcing: z.object({ cellSupplier: nonEmpty, cellOriginCountry: z.string().length(2), cathodeOriginCountry: z.string().length(2).optional() }).optional(),
 });
 export type IssueInput = z.infer<typeof IssueInputSchema>;
 
@@ -45,6 +46,8 @@ export const EventDataSchemas = {
     remainingKWh: z.number().nonnegative(),
     cycles: z.number().int().nonnegative(),
     odometerKm: z.number().int().nonnegative().optional(),
+    /** State of Charge when the test was run (context for the measurement) */
+    socPct: pct.optional(),
     method: nonEmpty,
     reportRef: nonEmpty,
     evidence: z.array(EvidenceSchema).max(5).optional(),
@@ -66,6 +69,13 @@ export const EventDataSchemas = {
     input: z.record(z.number().nonnegative()).optional(),
     evidence: z.array(EvidenceSchema).max(5).optional(),
   }),
+  OWNERSHIP_TRANSFER: z.object({
+    fromHolder: nonEmpty,
+    toHolder: nonEmpty,
+    reason: z.enum(["sale", "lease", "fleet", "inheritance", "other"]),
+    odometerKm: z.number().int().nonnegative().optional(),
+    evidence: z.array(EvidenceSchema).max(5).optional(),
+  }),
   ISSUED: z.object({ note: z.string().max(200) }),
 } satisfies Record<EventType, z.ZodTypeAny>;
 
@@ -75,6 +85,7 @@ export const EVENT_ROLES: Record<EventType, Role[]> = {
   INSTALLED: ["manufacturer", "workshop"],
   SOH_TEST: ["workshop"],
   REPAIR: ["workshop"],
+  OWNERSHIP_TRANSFER: ["workshop", "customs"],
   IMPORTED: ["customs"],
   EXPORTED: ["customs"],
   REPURPOSED: ["repurposer"],

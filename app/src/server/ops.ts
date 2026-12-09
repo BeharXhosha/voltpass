@@ -119,6 +119,7 @@ function buildPassport(org: OrgAccount, profile: string, passportId: string, inp
       manufacturedAt: at.slice(0, 10),
       manufacturingPlace: input.manufacturingPlace,
     },
+    ...(input.sourcing ? { sourcing: input.sourcing } : {}),
     manufacturer: actorOf(org),
     carbonFootprint: { kgCO2ePerKWh: input.carbonKgCO2ePerKWh, performanceClass: carbonClass(input.carbonKgCO2ePerKWh) },
     recycledContent: input.recycledContent,
@@ -183,6 +184,7 @@ export async function prepareRepurpose(org: OrgAccount, oldTarId: string, spec: 
     composition: sealedData.composition ?? {},
     dismantling: sealedData.dismantling ?? [],
     dueDiligence: sealedData.dueDiligence ?? {},
+    ...(o.sourcing ? { sourcing: o.sourcing } : {}),
   };
   const parsed = IssueInputSchema.parse(input);
   const passport = buildPassport(org, profile, passportId, parsed, at, oldTarId);

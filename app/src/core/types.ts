@@ -15,6 +15,7 @@ export type EventType =
   | "EXPORTED"
   | "IMPORTED"
   | "REPAIR"
+  | "OWNERSHIP_TRANSFER"
   | "REPURPOSED"
   | "REPURPOSED_FROM"
   | "RECYCLED";
@@ -72,12 +73,16 @@ export type BatteryPassport = {
     manufacturedAt: string;
     manufacturingPlace: string;
   };
+  /** Public sourcing summary (supplier and origin of the cells). Detailed due diligence stays sealed. */
+  sourcing?: { cellSupplier: string; cellOriginCountry: string; cathodeOriginCountry?: string } | null;
+  /** Current holder after the last recorded ownership transfer (a business name or "private owner"). */
+  holder?: string | null;
   manufacturer: Actor;
   carbonFootprint: { kgCO2ePerKWh: number; performanceClass: string };
   recycledContent: { cobaltPct: number; lithiumPct: number; nickelPct: number; leadPct: number };
   hazardousSubstances: string[];
   vehicle: { vin: string; make: string; model: string } | null;
-  stateOfHealth: { pct: number; measuredAt: string; by: string; cycles: number } | null;
+  stateOfHealth: { pct: number; measuredAt: string; by: string; cycles: number; socPct?: number; method?: string } | null;
   sealed: SealedRef[];
   links: { predecessor: string | null; successor: string | null };
   events: PassportEvent[];
