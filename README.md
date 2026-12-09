@@ -75,8 +75,8 @@ cd app && npx tsx cli/voltpass.ts verify XKVP0EV23A0000417 --registry http://loc
 
 | Suite | What | Run (from `app/`) |
 |---|---|---|
-| Unit | Core verifier, signatures, revocation, tamper, schema; in-memory Registry and chain | `npm test` |
-| End-to-end | 23 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, ownership transfer, SoC and cell origin anchored, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
+| Unit | 9 tests: core verifier, signatures, revocation, tamper, schema, Merkle selective disclosure; in-memory Registry and chain | `npm test` |
+| End-to-end | 27 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, ownership transfer, SoC and cell origin anchored, health certificates incl. forged ones, selective-disclosure proofs, contract event log vs getChecksum, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
 | HTTP API | 14 checks: API-key auth, prepare/sign/commit, foreign signature refused, 401/403 rules, sealed access | `BASE=http://localhost:3000 npx tsx scripts/api-smoke.ts` |
 | CI | GitHub Actions runs all of the above on every push, plus the Docker image build | `.github/workflows/ci.yml` |
 
@@ -95,6 +95,17 @@ DCAP_BLOCKCHAIN_ID=127823
 
 `docker compose up -d` again. The passport page then links each TAR contract to the Etherlink explorer.
 
+## Blockchain features beyond anchoring
+
+| Feature | What it gives | Where |
+|---|---|---|
+| **On-chain proof explorer** | Each passport version's anchoring transaction, block, time and gas, read from the contract's own event log; the `/ledger` page lists every anchoring transaction on the chain | passport page, `/ledger`, `GET /api/v1/passports/{id}/chain`, `GET /api/v1/ledger` |
+| **Battery Health Certificate** | Portable JSON + printable page with QR for banks and buyers: the workshop's signed test plus its anchor; verified against Registry and contract, forged values rejected | `/p/{id}/certificate`, `/certificate`, `POST /api/v1/certificates/verify` |
+| **Selective disclosure (Merkle proofs)** | Sealed Annex XIII sections commit to a Merkle root over salted fields; an authorised holder can prove one field (e.g. cobalt mass) without revealing the rest | sealed sections on the passport page, `GET …/sealed/{section}/proof?field=`, `POST /api/v1/proofs/verify` |
+| **Frozen predecessor** | Second-life passports are linked and the old contract is frozen with `replace()`: the chain itself refuses new versions | second life flow |
+
+Full design, diagrams, verification algorithm and threat model: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
 ## How VoltPass uses the Compellio Registry
 
 | Registry feature | Where | Why it matters here |
@@ -107,6 +118,7 @@ DCAP_BLOCKCHAIN_ID=127823
 | Organization TAR (`tar:organization_key` + `keys`) | `server/orgs.ts` | The Registry signs with one wallet; each actor's own device keys, published in its Organization TAR, prove *who* wrote each event |
 | DCAPv2 `getChecksum`, `totalVersions` | `core/chain.ts`, `core/verify.ts` | Independent check: data → SHA-256(JCS) → compared with the contract over JSON-RPC |
 | DCAPv2 `predecessor`/`successor`/`replace()` | `core/chain.ts` `linkSuccessor` | Battery repurposing = new passport linked to the old one; the old one is frozen on-chain |
+| DCAPv2 events `Updated(version, checksum)`, `Transferred(successor)` | `core/chain.ts` `history`/`ledger` | Per-version anchoring transaction, block, time and gas (passport page, `/ledger`, `GET /passports/{id}/chain`) |
 | `dataUri` (`DCAP__UriPrefix`) | `app/src/app/api/tar-data/[address]` | Anyone holding only the contract address can fetch the payload |
 
 **Canonicalisation.** VoltPass sends every payload already in JCS form (RFC 8785). The Registry hashes the body as received,

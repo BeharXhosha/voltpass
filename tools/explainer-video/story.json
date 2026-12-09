@@ -25,7 +25,7 @@
   "id": "idea",
   "lines": [
    "VoltPass gives every battery one passport that follows it for life.",
-   "Each organisation that handles it adds a signed record: factory, workshop, customs, second life and recycler."
+   "Each organisation that handles the battery adds a signed record."
   ]
  },
  {
@@ -61,7 +61,7 @@
  {
   "id": "built",
   "lines": [
-   "It all runs today on the Compellio Registry, with forty-five automated tests."
+   "It all runs today on the Compellio Registry: an on-chain audit trail, health certificates a bank can verify, and selective disclosure, with fifty automated tests."
   ]
  },
  {

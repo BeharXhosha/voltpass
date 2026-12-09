@@ -499,7 +499,7 @@ tl.fromTo("#trust", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, 
 /* 9 BUILT */
 (() => {
   const t0 = L("built", 0);
-  const T = [["Real Compellio Registry API", "POST · PUT · GET versions · find"], ["Smart contract per passport", "DCAPv2 checksums verified on-chain"], ["Signed by each organisation", "keys published in Organization TARs"], ["Evidence files hashed", "SHA-256 inside the signed event"], ["REST API · QR scanner · CLI", "OpenAPI 3, works on any phone"], ["45 automated tests", "unit · end-to-end · API, in CI"]];
+  const T = [["Real Compellio Registry API", "POST · PUT · GET versions · find"], ["On-chain audit trail", "tx, block and gas of every version, from DCAPv2 events"], ["Signed by each organisation", "keys published in Organization TARs"], ["Health certificate for banks", "checked against Registry and contract"], ["Selective disclosure", "Merkle proof for one sealed field"], ["50 automated tests", "unit · end-to-end · API, in CI"]];
   T.forEach(([a, b]) => { const d = document.createElement("div"); d.className = "card tile"; d.innerHTML = `<div class="ck">✓</div><div class="tx">${a}<small>${b}</small></div>`; $("#tiles").appendChild(d); });
   tl.from("#tiles .tile", { y: 50, opacity: 0, scale: 0.9, stagger: 0.32, duration: 0.45, ease: "back.out(2)" }, t0 - 0.2);
   tl.from("#built .h2", { y: 30, opacity: 0, duration: 0.5 }, t0 - 0.4);
