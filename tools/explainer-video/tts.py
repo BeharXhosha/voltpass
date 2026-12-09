@@ -5,7 +5,7 @@ T=os.environ.get("KOKORO_DIR","./")
 k = Kokoro(T+"kokoro-v1.0.int8.onnx", T+"voices-v1.0.bin")
 voice = sys.argv[1] if len(sys.argv)>1 else "af_heart"; speed=float(sys.argv[2]) if len(sys.argv)>2 else 1.05
 story = json.load(open("story.json"))
-GAP, LEAD, TAIL = 0.32, 0.55, 0.75
+GAP, LEAD, TAIL = 0.26, 0.45, 0.7
 t = 0.0; out = []
 for sc in story:
     s0 = t; t += LEAD; lines=[]
