@@ -39,6 +39,9 @@ services:
       REGISTRY_URL: http://registry-api:8080/api/v1
       CHAIN_RPC_URL: ${DCAP_BLOCKCHAIN_URL:-http://ethereum:8545/}
       CHAIN_ID: ${DCAP_BLOCKCHAIN_ID:-31337}
+      CHAIN_NAME: ${CHAIN_NAME:-Local EVM chain (Anvil)}
+      EXPLORER_TX_URL: ${EXPLORER_TX_URL:-}
+      CHAIN_FROM_BLOCK: ${CHAIN_FROM_BLOCK:-0}
       REGISTRY_WALLET_KEY: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       DB_PATH: /app/data/voltpass.db

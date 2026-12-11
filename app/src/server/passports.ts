@@ -81,3 +81,14 @@ export function readEvidence(hash: string): { bytes: Buffer; name: string; media
   if (!row || !fs.existsSync(file)) return null;
   return { bytes: fs.readFileSync(file), name: row.name, mediaType: row.media_type };
 }
+
+/** Contract addresses of every TAR this node created: passports, organisations and profiles (for the ledger). */
+export function knownContracts(): string[] {
+  const db = getDb();
+  const ids = [
+    ...(db.prepare("SELECT tar_id FROM passports").all() as { tar_id: string }[]).map((r) => r.tar_id),
+    ...(db.prepare("SELECT tar_id FROM org_accounts WHERE tar_id IS NOT NULL").all() as { tar_id: string }[]).map((r) => r.tar_id),
+    ...(db.prepare("SELECT value FROM settings WHERE key LIKE 'profile.%'").all() as { value: string }[]).map((r) => r.value),
+  ];
+  return [...new Set(ids.filter((i) => i && i.startsWith("urn:tar:")).map((i) => i.split(":").pop()!.toLowerCase()))];
+}

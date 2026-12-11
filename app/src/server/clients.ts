@@ -2,11 +2,28 @@ import { createChainClient } from "@/core/chain";
 import { createRegistryClient } from "@/core/registry";
 import { verifyPassport as coreVerify } from "@/core/verify";
 import { config } from "./config";
-import { logCall } from "./db";
+import { anchorHints, logCall, recordAnchorBlock } from "./db";
 
 /** Server-side Registry and chain clients; every call is written to the API log (Trust console). */
-export const registry = createRegistryClient({ baseUrl: config.registryUrl, log: logCall });
-export const chain = createChainClient({ rpcUrl: config.chainRpcUrl, log: logCall, ownerKey: config.registryWalletKey });
+const baseChain = createChainClient({ rpcUrl: config.chainRpcUrl, log: logCall, ownerKey: config.registryWalletKey });
+const baseRegistry = createRegistryClient({ baseUrl: config.registryUrl, log: logCall });
+
+async function hinted<T extends { id: string }>(tarId: string | null, p: Promise<T>): Promise<T> {
+  const r = await p;
+  try { recordAnchorBlock(tarId ?? r.id, await baseChain.blockNumber()); } catch { /* hint only */ }
+  return r;
+}
+
+export const registry: typeof baseRegistry = {
+  ...baseRegistry,
+  create: (data, note) => hinted(null, baseRegistry.create(data, note)),
+  update: (id, data, note) => hinted(id, baseRegistry.update(id, data, note)),
+};
+export const chain: typeof baseChain = {
+  ...baseChain,
+  linkSuccessor: async (tarId, succ) => (await hinted(tarId, baseChain.linkSuccessor(tarId, succ).then((h) => ({ id: tarId, h })))).h,
+  history: (tarId, fromBlock = config.chainFromBlock, hints = anchorHints(tarId)) => baseChain.history(tarId, fromBlock, hints),
+};
 
 export const verifyPassport = (tarId: string) => coreVerify(tarId, { registry, chain });
 

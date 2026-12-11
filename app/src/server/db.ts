@@ -12,6 +12,8 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA journal_mode = WAL");
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS anchor_blocks (tar_id TEXT NOT NULL, block INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS anchor_blocks_tar ON anchor_blocks (tar_id);
     CREATE TABLE IF NOT EXISTS org_accounts (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, country TEXT NOT NULL,
       password_hash TEXT NOT NULL, tar_id TEXT, keys_json TEXT NOT NULL DEFAULT '[]'
@@ -82,4 +84,16 @@ export type ApiLogRow = {
 
 export function recentCalls(limit = 60): ApiLogRow[] {
   return getDb().prepare("SELECT * FROM api_log ORDER BY id DESC LIMIT ?").all(limit) as ApiLogRow[];
+}
+
+/** Block number seen right after each write: lets the proof explorer find anchoring transactions in a few
+ * small eth_getLogs windows on public chains, whose RPC nodes cap the block range of one call. */
+export function recordAnchorBlock(tarId: string, block: number) {
+  getDb().prepare("INSERT INTO anchor_blocks (tar_id, block) VALUES (?, ?)").run(tarId.toLowerCase(), block);
+}
+export function anchorHints(tarId?: string): number[] {
+  const rows = tarId
+    ? getDb().prepare("SELECT block FROM anchor_blocks WHERE tar_id = ?").all(tarId.toLowerCase())
+    : getDb().prepare("SELECT DISTINCT block FROM anchor_blocks").all();
+  return (rows as { block: number }[]).map((r) => r.block);
 }

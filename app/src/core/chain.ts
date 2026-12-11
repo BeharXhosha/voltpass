@@ -104,6 +104,29 @@ export function createChainClient(opts: { rpcUrl: string; log?: CallLogger; owne
     return out;
   }
 
+  /** Public RPC nodes cap one eth_getLogs call (Etherlink: 500 blocks). */
+  const RANGE = 500;
+  /** Block windows to search: around each recorded write (hint), else from `fromBlock` (capped on long chains). */
+  async function windowsFor(fromBlock: number, hints: number[], latest?: number): Promise<[number, number][]> {
+    const top = latest ?? (await getProvider().getBlockNumber());
+    if (hints.length) return hints.map((h) => [Math.max(0, h - 300), Math.min(top, h + 150)] as [number, number]);
+    return [[fromBlock > 0 ? Math.max(fromBlock, top - 20_000) : 0, top]];
+  }
+  async function logsIn(address: string | string[] | undefined, windows: [number, number][], topics?: (string | string[])[]) {
+    const ws = [...windows].sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const w of ws) { const last = merged.at(-1); if (last && w[0] <= last[1] + 1) last[1] = Math.max(last[1], w[1]); else merged.push([...w]); }
+    const chunks: [number, number][] = [];
+    for (const [a, b] of merged) for (let x = a; x <= b; x += RANGE) chunks.push([x, Math.min(b, x + RANGE - 1)]);
+    const out: Awaited<ReturnType<JsonRpcProvider["getLogs"]>> = [];
+    for (let i = 0; i < chunks.length; i += 6) {
+      const part = await Promise.all(chunks.slice(i, i + 6).map(([fromBlock, toBlock]) => getProvider().getLogs({ address, fromBlock, toBlock, topics })));
+      for (const p of part) out.push(...p);
+    }
+    const seen = new Set<string>();
+    return out.filter((l) => { const k = `${l.transactionHash}:${l.index}`; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.blockNumber - b.blockNumber || a.index - b.index);
+  }
+
   return {
     rpcUrl: opts.rpcUrl,
 
@@ -143,21 +166,30 @@ export function createChainClient(opts: { rpcUrl: string; log?: CallLogger; owne
      * Reads the contract's own event log: which transaction anchored each version, in which block, when,
      * by which wallet, and at what gas cost. Independent of the Registry: only the chain RPC is used.
      */
-    async history(tarId: string, fromBlock = 0): Promise<ChainRecord[]> {
+    async history(tarId: string, fromBlock = 0, hints: number[] = []): Promise<ChainRecord[]> {
       const { address } = parseTarId(tarId);
-      const logs = await timed("eth_getLogs(Updated|Transferred)", tarId, () => getProvider().getLogs({ address, fromBlock, toBlock: "latest" }));
+      const logs = await timed("eth_getLogs(Updated|Transferred)", tarId, async () => logsIn(address, await windowsFor(fromBlock, hints)));
       return enrich(logs);
     },
 
-    /** Latest anchoring events across every TAR contract on this chain (a live ledger of the network). */
-    async ledger(span = 5000): Promise<{ chainId: number; latestBlock: number; records: ChainRecord[] }> {
+    /**
+     * Latest anchoring events of DCAPv2 contracts (a live ledger). On a public chain pass the contract
+     * addresses to watch, the block the deployment started at, and block hints recorded at write time.
+     */
+    async ledger(opts: { span?: number; fromBlock?: number; addresses?: string[]; hints?: number[] } = {}): Promise<{ chainId: number; latestBlock: number; records: ChainRecord[] }> {
       const pr = getProvider();
       const started = Date.now();
       const [latestBlock, net] = await Promise.all([pr.getBlockNumber(), pr.getNetwork()]);
+      if (opts.addresses && !opts.addresses.length) return { chainId: Number(net.chainId), latestBlock, records: [] };
       const topics = [[DCAP_EVENTS.getEvent("Updated")!.topicHash, DCAP_EVENTS.getEvent("Transferred")!.topicHash]];
-      const logs = await pr.getLogs({ fromBlock: Math.max(0, latestBlock - span), toBlock: "latest", topics });
-      log({ target: "chain", method: "eth_call", path: `eth_getLogs(all DCAPv2 events, last ${span} blocks)`, status: 200, ms: Date.now() - started });
+      const windows = opts.hints?.length || (opts.fromBlock ?? 0) > 0 ? await windowsFor(opts.fromBlock ?? 0, opts.hints ?? [], latestBlock) : [[Math.max(0, latestBlock - (opts.span ?? 5000)), latestBlock] as [number, number]];
+      const logs = await logsIn(opts.addresses?.length ? opts.addresses : undefined, windows, topics);
+      log({ target: "chain", method: "eth_call", path: `eth_getLogs(DCAPv2 events, ${windows.length} block window(s))`, status: 200, ms: Date.now() - started });
       return { chainId: Number(net.chainId), latestBlock, records: (await enrich(logs)).reverse() };
+    },
+
+    async blockNumber(): Promise<number> {
+      return getProvider().getBlockNumber();
     },
 
     async reachable(): Promise<boolean> {
