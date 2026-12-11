@@ -31,6 +31,41 @@ workshop, customs officer or recycler verify it **against the TAR smart contract
 | 4 | Repurposer | New passport linked to the original (Art. 77(6)); original closed and **frozen on-chain** with `DCAPv2.replace(successor)` | `POST` + `PUT` + contract `replace()` |
 | 5 | Recycler | Opens sealed sections, checks them against the anchored digests in the browser, records recovered materials | `PUT /api/v1/TAR/{id}` |
 
+## Live on a public testnet: check it yourself, no install
+
+The demo ran against **Etherlink Shadownet** (public EVM testnet, chain id 127823) on 11 Dec 2026: Compellio's
+DCAP.Web Registry deployed one DCAPv2 contract per passport and per organisation and anchored every version.
+26 transactions, all successful, all public. Open any link below in a browser:
+
+| What | TAR contract (explorer) | Versions anchored |
+|---|---|---|
+| EV battery passport, CellForge P77 (VP-V5WD-CAQV) | [0xa9d6…1329](https://shadownet.explorer.etherlink.com/address/0xa9d688cda9eb0d5f08375379fa1a3f68af5f1329) | 6: issued, installed, 2 SoH tests, import, SoH test |
+| E-bike battery passport, CellForge L05 (VP-3Y33-DANF) | [0xeb02…27f4](https://shadownet.explorer.etherlink.com/address/0xeb02c2912226311e11e04dd3f9815c2064c327f4) | 3: issued, installed in frame, SoH test |
+| Solar-storage battery passport, CellForge S10 (VP-LQ5C-DJ6L) | [0x07c3…3565](https://shadownet.explorer.etherlink.com/address/0x07c3fe4427e301fb15b065c03e67af478a553565) | 3: issued, installed at site, SoH test |
+| Organisation TARs (public keys): CellForge, E-Check München, Kosovo Customs, AutoTest Prishtina, Diell Storage, Rikthim Recycling | [0x6a28…5983](https://shadownet.explorer.etherlink.com/address/0x6a28377fe7b29d524325b7b14ed2327c92ec5983), [0x2306…9c60](https://shadownet.explorer.etherlink.com/address/0x2306cf497883b5380f9ff4284b0f23f094209c60), [0x376c…a9a6](https://shadownet.explorer.etherlink.com/address/0x376c73f26d502f78891073653fcac29e537be5a9), [0x8247…0391](https://shadownet.explorer.etherlink.com/address/0x8247e8defcb4886d49089ae09827e42d9bb90391), [0xf71e…57d5](https://shadownet.explorer.etherlink.com/address/0xf71e93b4de90a0997f091a5fa28f5cc4acea57d5), [0x58a3…816c](https://shadownet.explorer.etherlink.com/address/0x58a37f504c11854e63fa347f2da63b97d6bf816c) | key registrations |
+| Asset schema and Battery Passport TAR Profile | [0x1fcc…837c](https://shadownet.explorer.etherlink.com/address/0x1fccdfcf5e003f4f49459f6db889bf265974837c), [0x7a5f…33eb](https://shadownet.explorer.etherlink.com/address/0x7a5f961c452d4f9073e6e49cb56dc3fe768c33eb) | 1 each |
+| Everything the Registry wallet sent | [0xC37A…2Ba0](https://shadownet.explorer.etherlink.com/address/0xC37A9dB0d94732B50084fe1530FDC60FE8552Ba0) | 26 txs |
+
+Example: [the EV passport's first version](https://shadownet.explorer.etherlink.com/tx/0x2fcc5cd5c9679913d6270e3bdb377cd39c79094848c135dbcfca181fa5fc0cbd)
+(contract deployment, 37.75 M gas, about 0.038 XTZ test tokens). Each later version is one call of about 0.84 M gas
+(about 0.0014 XTZ). On the passport page and on `/ledger`, every version links to its transaction on this explorer.
+All battery and organisation data is **fictional demo data**.
+
+## Real or simplified? (what the PoC actually does)
+
+| Part | Status |
+|---|---|
+| Compellio Registry (DCAP.Web, official image), TAR create/version/read/find | **Real**, self-hosted in Docker, unmodified |
+| DCAPv2 smart contracts, one per passport and per organisation | **Real**, deployed on a public testnet (above) and on a local chain |
+| Verification: re-hash every version, compare with `getChecksum(v)` on the contract | **Real**, done in the browser/CLI against the chain, not our server |
+| Signatures of workshops and customs (EIP-191), revocation via Organization TARs | **Real** |
+| Second life: new passport linked, old contract frozen with `replace()` | **Real** (tested on the local chain; on the testnet it needs ~0.05 XTZ more test tokens) |
+| Sealed sections with salted digests and Merkle proofs | **Real** cryptography; access rules are simplified (role-based) |
+| Organisations, batteries, VINs, measurements | **Fictional** demo data |
+| Keys in browser `localStorage`, one-click demo sign-in | **Simplified** (pilot: passkeys or hardware keys) |
+| State of Health values | **Entered** by the workshop; reading them from the BMS (OBD) is the next step |
+| Hosting | Local Docker; not hosted publicly yet |
+
 ## Run it (5 minutes)
 
 Requires Docker Desktop (on Windows use Git Bash). Nothing else.
@@ -93,18 +128,24 @@ cd app && npx tsx cli/voltpass.ts verify XKVP0EV23A0000417 --registry http://loc
 
 For the tamper checks set `REGISTRY_DATA_DIR` to the Registry's data volume.
 
-### Live testnet (Etherlink Shadownet)
+### Run it on the public testnet yourself (Etherlink Shadownet)
 
 Create `.env` next to `docker-compose.yml` (Git ignores it) with a **new** wallet funded from the
-[Shadownet faucet](https://shadownet.faucet.etherlink.com):
+[Shadownet faucet](https://shadownet.faucet.etherlink.com) (0.5 XTZ is plenty: one passport or organisation costs about
+0.04 XTZ to deploy, each later version about 0.0014 XTZ):
 
 ```bash
 DCAP_PRIVATE_KEY=0x<your test wallet key>
 DCAP_BLOCKCHAIN_URL=https://node.shadownet.etherlink.com
 DCAP_BLOCKCHAIN_ID=127823
+CHAIN_NAME=Etherlink Shadownet (public testnet)
+EXPLORER_TX_URL=https://shadownet.explorer.etherlink.com/tx/{hash}
+CHAIN_FROM_BLOCK=<the current block number, from the explorer>
 ```
 
-`docker compose up -d` again. The passport page then links each TAR contract to the Etherlink explorer.
+Then run `docker compose up -d` again. Public RPC nodes return logs for at most 500 blocks per `eth_getLogs` call and
+limit JSON-RPC batches, so VoltPass records the block of each anchoring write and reads events only in small windows
+around those blocks (`app/src/core/chain.ts`).
 
 ## Blockchain features beyond anchoring
 
@@ -178,7 +219,7 @@ app/tests/                  unit tests
 * **Demo dates.** The demo battery's events carry their historical dates, but are anchored when the demo runs. In real use each event is anchored when it happens.
 * **One Registry wallet** pays for all transactions (as the Registry is designed); `replace()` is sent with that same key, because only the contract owner may call it.
 * The Registry's `sd` (selective-disclosure) endpoints are not used: in DCAP.Web they currently return the full TAR. VoltPass implements sealed sections with salted digests instead.
-* **No public hosting yet.** Everything runs locally with Docker; the Etherlink Shadownet testnet is supported by configuration.
+* **No public hosting yet.** The app runs locally with Docker; the demo passports are anchored on the public Etherlink Shadownet testnet (see above).
 
 ## Licence
 

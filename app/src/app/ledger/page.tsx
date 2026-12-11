@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Live view of the chain: every DCAPv2 anchoring transaction, mapped to the passport or organisation it belongs to. */
 export default async function LedgerPage() {
-  const ledger = await chain.ledger({ fromBlock: config.chainFromBlock, addresses: knownContracts(), hints: anchorHints() }).catch(() => null);
+  const ledger = await chain.ledger({ fromBlock: config.chainFromBlock, addresses: knownContracts(), hints: anchorHints() }).catch((e) => { console.error("ledger", e); return null; });
   const db = getDb();
   const names = new Map<string, { label: string; href: string; kind: string }>();
   for (const r of db.prepare("SELECT passport_id, tar_id, model FROM passports").all() as { passport_id: string; tar_id: string; model: string }[])

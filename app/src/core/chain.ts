@@ -65,7 +65,7 @@ export type ChainClient = ReturnType<typeof createChainClient>;
 export function createChainClient(opts: { rpcUrl: string; log?: CallLogger; ownerKey?: string }) {
   const log = opts.log ?? (() => {});
   let provider: JsonRpcProvider | null = null;
-  const getProvider = () => (provider ??= new JsonRpcProvider(opts.rpcUrl, undefined, { staticNetwork: true }));
+  const getProvider = () => (provider ??= new JsonRpcProvider(opts.rpcUrl, undefined, { staticNetwork: true, batchMaxCount: 10 })); // public RPCs cap JSON-RPC batch size
 
   const contract = (tarId: string, withSigner = false) => {
     const { address } = parseTarId(tarId);

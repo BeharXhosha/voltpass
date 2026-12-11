@@ -68,9 +68,13 @@ def parse_sections(md: str):
 
 
 def add_runs(par: Paragraph, text: str, size=BODY_PT, color=INK):
-    # **bold** and `code`
-    for tok in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
+    # **bold**, `code` and [text](url)
+    for tok in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))", text):
         if not tok:
+            continue
+        m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", tok)
+        if m:
+            add_link(par, m.group(1), m.group(2), size)
             continue
         if tok.startswith("**"):
             r = par.add_run(tok[2:-2])
@@ -83,6 +87,25 @@ def add_runs(par: Paragraph, text: str, size=BODY_PT, color=INK):
             r = par.add_run(tok)
         r.font.size = Pt(size)
         r.font.color.rgb = color
+
+
+def add_link(par: Paragraph, text: str, url: str, size=BODY_PT):
+    rid = par.part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), rid)
+    run = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    for tag, val in (("w:color", "1D6FD8"), ("w:u", "single"), ("w:sz", str(int(size * 2)))):
+        e = OxmlElement(tag)
+        e.set(qn("w:val"), val)
+        rpr.append(e)
+    run.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = text
+    t.set(qn("xml:space"), "preserve")
+    run.append(t)
+    link.append(run)
+    par._p.append(link)
 
 
 def new_par_after(anchor_el, doc):
