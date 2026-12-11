@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const EVENT_LABEL: Record<string, string> = {
   ISSUED: "Made and passport issued",
-  INSTALLED: "Installed in vehicle",
+  INSTALLED: "Installed",
   SOH_TEST: "Battery health test",
   EXPORTED: "Exported",
   IMPORTED: "Imported (customs)",
@@ -68,7 +68,9 @@ export default async function PassportPage({ params, searchParams }: { params: P
             </div>
             <h1 className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">{p.battery.model}</h1>
             <p className="mt-1 text-sm text-slate-300">
-              {p.vehicle ? <>{p.vehicle.make} {p.vehicle.model} · VIN <span className="font-mono">{p.vehicle.vin}</span> · </> : null}
+              {p.installedIn ? <>{p.installedIn.make} {p.installedIn.model} · {p.installedIn.kind === "vehicle" ? "VIN" : p.installedIn.kind === "lmt" ? "frame" : "site"} <span className="font-mono">{p.installedIn.id}</span> · </>
+                : p.vehicle ? <>{p.vehicle.make} {p.vehicle.model} · VIN <span className="font-mono">{p.vehicle.vin}</span> · </> : null}
+              {CAT_LABEL[p.battery.category] ?? p.battery.category} battery · 
               Passport {p.passportId} · <span className="capitalize">{p.status}</span>{p.holder ? <> · held by {p.holder}</> : null}
             </p>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-200">
@@ -150,7 +152,7 @@ export default async function PassportPage({ params, searchParams }: { params: P
                 const ok = ver?.matchesChain && ev?.signatureValid;
                 return (
                   <li key={e.seq} className="relative">
-                    <span className={`absolute -left-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-white text-base ${ok ? "border-green-400" : "border-red-500"}`}>{EVENT_ICON[e.type] ?? "•"}</span>
+                    <span className={`absolute -left-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-white text-base ${ok ? "border-green-400" : "border-red-500"}`}>{e.type === "INSTALLED" && e.data.host === "lmt" ? "🚲" : e.type === "INSTALLED" && e.data.host === "site" ? "🔋" : EVENT_ICON[e.type] ?? "•"}</span>
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-semibold">{EVENT_LABEL[e.type] ?? e.type}</span>
                       <span className="text-sm text-slate-500">{fmtDate(e.at)}</span>
@@ -229,14 +231,18 @@ function Fact({ icon, k, v, sub }: { icon: string; k: string; v: string; sub?: s
   );
 }
 
+const CAT_LABEL: Record<string, string> = { EV: "EV", LMT: "LMT (e-bike / e-scooter)", INDUSTRIAL: "Industrial" };
+
 function describe(type: string, d: Record<string, unknown>): string {
   switch (type) {
     case "SOH_TEST":
-      return `${d.sohPct} % health (${d.remainingKWh} kWh usable) · ${d.cycles} cycles · ${Number(d.odometerKm).toLocaleString("en-GB")} km${d.socPct !== undefined ? ` · tested at ${d.socPct} % charge` : ""} · ${d.method} · report ${d.reportRef}`;
+      return `${d.sohPct} % health (${d.remainingKWh} kWh usable) · ${d.cycles} cycles${d.odometerKm !== undefined ? ` · ${Number(d.odometerKm).toLocaleString("en-GB")} km` : ""}${d.socPct !== undefined ? ` · tested at ${d.socPct} % charge` : ""} · ${d.method} · report ${d.reportRef}`;
     case "INSTALLED":
-      return `VIN ${d.vin} · ${d.make} ${d.vehicleModel}`;
+      if (d.host === "lmt") return `E-bike / e-scooter frame ${d.hostId} · ${d.make} ${d.vehicleModel}`;
+      if (d.host === "site") return `Site ${d.hostId} · ${d.make} · ${d.vehicleModel}${d.location ? ` · ${d.location}` : ""}`;
+      return `Vehicle · VIN ${d.vin} · ${d.make} ${d.vehicleModel}`;
     case "IMPORTED":
-      return `From ${d.origin} · declaration ${d.declaration} · VIN ${d.vin}`;
+      return `From ${d.origin} · declaration ${d.declaration}${d.vin ? ` · VIN ${d.vin}` : ""}`;
     case "OWNERSHIP_TRANSFER":
       return `${d.fromHolder} → ${d.toHolder} (${d.reason})${d.odometerKm !== undefined ? ` · ${Number(d.odometerKm).toLocaleString("en-GB")} km` : ""}`;
     case "REPAIR":

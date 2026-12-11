@@ -54,9 +54,11 @@ The verifier (`app/src/core/verify.ts`) uses only a Registry endpoint and a chai
 
 | TAR | One per | Versions | Contents |
 |---|---|---|---|
-| **Battery Passport** | battery (and a new one per second life) | one per lifecycle event | public Annex XIII data, `stateOfHealth`, `vehicle`, `holder`, `sourcing`, sealed-section commitments (digest + Merkle root), links, and the full list of **signed events** |
+| **Battery Passport** | battery of any Art. 77 category: `EV`, `LMT`, `INDUSTRIAL` (and a new one per second life) | one per lifecycle event | public Annex XIII data, `stateOfHealth`, `installedIn` (vehicle by VIN, e-bike frame, or storage site), `vehicle`, `holder`, `sourcing`, sealed-section commitments (digest + Merkle root), links, and the full list of **signed events** |
 | **Organization** | organisation | one per key change | name, country, role, device keys `{address, addedAt, revokedAt}` |
 | **Profile** | data model | one per schema change | JSON Schemas of the passport and of each event type (published, so anyone can validate) |
+
+The installation host must fit the category (`EV` → vehicle, `LMT` → frame, `INDUSTRIAL` → site); the server refuses a mismatch before anything is signed or anchored.
 
 The TAR checksum is `SHA-256(JCS(payload))` (RFC 8785 canonical JSON), computed exactly as the Registry and contract do (`core/canonical.ts`; the unit test pins a value returned by the real Registry).
 
@@ -237,8 +239,8 @@ Writes are serialised (`core/registry.ts`), because the Registry does not suppor
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Unit (`npm test`) | 9 | canonical JSON + checksum vs real Registry value, sealed digests, schemas, signatures and revocation, verifier on clean, tampered and foreign-key passports, Merkle selective disclosure |
-| End-to-end (`npm run e2e`) | 27 | whole lifecycle against the real Registry and chain, including certificates, selective disclosure and the contract event log |
+| Unit (`npm test`) | 10 | canonical JSON + checksum vs real Registry value, sealed digests, schemas, installation per battery category, signatures and revocation, verifier on clean, tampered and foreign-key passports, Merkle selective disclosure |
+| End-to-end (`npm run e2e`) | 31 | whole lifecycle against the real Registry and chain, including certificates, selective disclosure, the contract event log, and e-bike (LMT) and storage (industrial) passports |
 | HTTP API (`api-smoke.ts`) | 14 | OpenAPI, auth, prepare/commit over HTTP, role refusal, sealed access levels |
 
 All suites run in GitHub Actions on every push.

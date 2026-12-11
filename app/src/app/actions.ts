@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ensureOrgs } from "@/server/orgs";
-import { restoreAll, seedDemo, tamperLatest } from "@/server/demo";
+import { restoreAll, seedCategories, seedDemo, tamperLatest } from "@/server/demo";
 import { getDb } from "@/server/db";
 import { getPassportRow } from "@/server/passports";
 import { config } from "@/server/config";
@@ -27,6 +27,19 @@ export async function seedDemoAction() {
   try {
     demoOnly();
     tarId = (await seedDemo()).tarId;
+  } catch (e) {
+    fail("/", e);
+  }
+  revalidatePath("/");
+  redirect(passportUrl(tarId));
+}
+
+/** Adds an e-bike (LMT) and an industrial storage battery: the other two Art. 77 categories. */
+export async function seedCategoriesAction() {
+  let tarId: string;
+  try {
+    demoOnly();
+    tarId = (await seedCategories()).bike.tarId;
   } catch (e) {
     fail("/", e);
   }

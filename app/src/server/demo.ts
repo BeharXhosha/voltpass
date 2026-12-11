@@ -32,6 +32,46 @@ export const DEMO_BATTERY: IssueInput = {
   dueDiligence: { cobaltOrigin: "DRC (Kolwezi) via refiner in Finland", thirdPartyAudit: "RMI RMAP 2025", reportRef: "DD-2025-CF-118" },
 };
 
+/** Light means of transport (Art. 77 covers every LMT battery, whatever its size): an e-bike pack. */
+export const DEMO_LMT: IssueInput = {
+  serial: "CF-L05-2025-000731",
+  model: "CellForge L05 (0.5 kWh e-bike pack)",
+  category: "LMT",
+  chemistry: "NMC 622 / graphite",
+  ratedCapacityKWh: 0.5,
+  nominalVoltageV: 36,
+  weightKg: 2.9,
+  expectedLifetimeCycles: 900,
+  manufacturingPlace: "Salzgitter, Germany",
+  sourcing: { cellSupplier: "CellForge Cells GmbH (fictional)", cellOriginCountry: "DE" },
+  carbonKgCO2ePerKWh: 88,
+  recycledContent: { cobaltPct: 12, lithiumPct: 4, nickelPct: 5, leadPct: 0 },
+  hazardousSubstances: ["LiPF6 electrolyte", "Cobalt compounds", "Nickel compounds"],
+  composition: { lithium_kg: 0.05, nickel_kg: 0.21, cobalt_kg: 0.07, manganese_kg: 0.07, graphite_kg: 0.42, aluminium_kg: 0.61, copper_kg: 0.24, steel_kg: 0.3 },
+  dismantling: ["Discharge to < 5 % SoC", "Open housing (8 × T20 screws)", "Disconnect BMS board, remove 40 × 18650 cell block", "Send cell block whole to hydrometallurgy"],
+  dueDiligence: { cobaltOrigin: "DRC (Kolwezi) via refiner in Finland", thirdPartyAudit: "RMI RMAP 2025", reportRef: "DD-2025-CF-131" },
+};
+
+/** Industrial battery above 2 kWh: a stationary storage unit for a solar installation. */
+export const DEMO_INDUSTRIAL: IssueInput = {
+  serial: "CF-S10-2025-000058",
+  model: "CellForge S10 (10 kWh solar storage)",
+  category: "INDUSTRIAL",
+  chemistry: "LFP / graphite",
+  ratedCapacityKWh: 10,
+  nominalVoltageV: 51.2,
+  weightKg: 108,
+  expectedLifetimeCycles: 6000,
+  manufacturingPlace: "Salzgitter, Germany",
+  sourcing: { cellSupplier: "CellForge Cells GmbH (fictional)", cellOriginCountry: "DE" },
+  carbonKgCO2ePerKWh: 62,
+  recycledContent: { cobaltPct: 0, lithiumPct: 6, nickelPct: 0, leadPct: 0 },
+  hazardousSubstances: ["LiPF6 electrolyte"],
+  composition: { lithium_kg: 0.9, iron_kg: 8.4, phosphorus_kg: 4.6, graphite_kg: 9.8, aluminium_kg: 14.2, copper_kg: 6.1, steel_kg: 38.0 },
+  dismantling: ["Switch off DC isolator and discharge to < 5 % SoC", "Remove front cover (10 × M5)", "Disconnect BMS and busbars, remove 4 modules", "Send modules whole to hydrometallurgy"],
+  dueDiligence: { lithiumOrigin: "Australia (spodumene) via refiner in China", thirdPartyAudit: "RMI RMAP 2025", reportRef: "DD-2025-CF-140" },
+};
+
 /**
  * The demo seed plays the client of each organisation: it prepares, signs with that organisation's
  * own (simulated device) key and commits, exactly like the browser or an API integration does.
@@ -70,6 +110,23 @@ export async function seedDemo() {
     .run(issued.passportId!, "AutoBazar Fushë Kosovë", "Arta E-Compact 77 · 2023 · 121,000 km · Battery 96 %", 17900, 96, new Date().toISOString());
 
   return issued;
+}
+
+/**
+ * The other two Art. 77 categories: an e-bike battery (LMT) installed in a bike frame and tested by a workshop,
+ * and an industrial storage battery installed at a solar site. Same Registry, same contracts, same verifier.
+ */
+export async function seedCategories() {
+  await ensureOrgs();
+  const rnd = () => String(Math.floor(Math.random() * 900000) + 100000);
+  const bike = await demoIssue({ ...DEMO_LMT, serial: `CF-L05-2025-${rnd()}` }, "2025-03-10T07:00:00Z");
+  await demoEvent("cellforge", bike.tarId, "INSTALLED", { at: "2025-04-02T09:00:00Z", host: "lmt", hostId: `RB-C28-${rnd()}`, make: "Rruga Bikes", vehicleModel: "City 28 e-bike" });
+  await demoEvent("autotest-pr", bike.tarId, "SOH_TEST", { at: "2026-11-05T10:00:00Z", sohPct: 91.5, remainingKWh: 0.46, cycles: 240, socPct: 100, method: "Charger-based capacity test", reportRef: "ATP-26-0077" });
+
+  const store = await demoIssue({ ...DEMO_INDUSTRIAL, serial: `CF-S10-2025-${rnd()}` }, "2025-05-20T07:00:00Z");
+  await demoEvent("cellforge", store.tarId, "INSTALLED", { at: "2025-06-18T09:00:00Z", host: "site", hostId: `SITE-XK-PR-${rnd()}`, make: "Diell Storage Ferizaj", vehicleModel: "Home solar storage (8 kWp PV)", location: "Prishtina, XK" });
+  await demoEvent("autotest-pr", store.tarId, "SOH_TEST", { at: "2026-11-12T13:00:00Z", sohPct: 97.2, remainingKWh: 9.7, cycles: 410, socPct: 95, method: "BMS read-out + capacity test", reportRef: "ATP-26-0083" });
+  return { bike, store };
 }
 
 // ---------------------------------------------------------------- tamper lab

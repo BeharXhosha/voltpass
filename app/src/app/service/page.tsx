@@ -54,10 +54,10 @@ export default async function Service({ searchParams }: { searchParams: Promise<
                           <In name="n:sohPct" label="SoH %" value="85.8" />
                           <In name="n:remainingKWh" label="Measured capacity kWh" value={String(Math.round(p.battery.ratedCapacityKWh * 0.858 * 10) / 10)} />
                           <In name="n:cycles" label="Cycles" value="720" />
-                          <In name="n:odometerKm" label="Odometer km" value="126000" />
+                          <In name="n:odometerKm" label={p.battery.category === "INDUSTRIAL" ? "Odometer km (n/a)" : "Odometer km"} value={p.battery.category === "EV" ? "126000" : ""} required={p.battery.category === "EV"} />
                           <In name="n:socPct" label="State of charge at test %" value="60" />
                         </div>
-                        <In name="method" label="Method" value="OBD BMS read-out + 30-min load test" />
+                        <In name="method" label="Method" value={p.battery.category === "EV" ? "OBD BMS read-out + 30-min load test" : "BMS read-out + capacity test"} />
                         <In name="reportRef" label="Report ref." value="ATP-26-0104" />
                         <div>
                           <label className="label">Test report (PDF / photo, optional)</label>
@@ -88,13 +88,37 @@ export default async function Service({ searchParams }: { searchParams: Promise<
                         <In name="partsReplaced" label="Parts" value="Module CF-M12, 1 pc" />
                         <input type="file" name="evidence" className="input" />
                       </SignedForm>
-                      {!p.vehicle && (
+                      {!p.installedIn && !p.vehicle && p.battery.category === "EV" && (
                         <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={events} wrap="event" eventType="INSTALLED" submitLabel="Sign & anchor installation" ghost>
                           <h3 className="font-semibold">Install in vehicle</h3>
+                          <input type="hidden" name="host" value="vehicle" />
                           <div className="grid grid-cols-3 gap-2">
                             <In name="vin" label="VIN" value="XKVP0EV24B0000912" />
                             <In name="make" label="Make" value="Arta" />
                             <In name="vehicleModel" label="Model" value="E-Compact 77" />
+                          </div>
+                        </SignedForm>
+                      )}
+                      {!p.installedIn && p.battery.category === "LMT" && (
+                        <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={events} wrap="event" eventType="INSTALLED" submitLabel="Sign & anchor installation" ghost>
+                          <h3 className="font-semibold">Install in e-bike / e-scooter</h3>
+                          <input type="hidden" name="host" value="lmt" />
+                          <div className="grid grid-cols-3 gap-2">
+                            <In name="hostId" label="Frame number" value="RB-C28-104417" />
+                            <In name="make" label="Make" value="Rruga Bikes" />
+                            <In name="vehicleModel" label="Model" value="City 28 e-bike" />
+                          </div>
+                        </SignedForm>
+                      )}
+                      {!p.installedIn && p.battery.category === "INDUSTRIAL" && (
+                        <SignedForm orgId={org.id} registeredKeys={org.keys} endpoint={events} wrap="event" eventType="INSTALLED" submitLabel="Sign & anchor installation" ghost>
+                          <h3 className="font-semibold">Install at a site</h3>
+                          <input type="hidden" name="host" value="site" />
+                          <div className="grid grid-cols-2 gap-2">
+                            <In name="hostId" label="Site / asset ID" value="SITE-XK-PR-0042" />
+                            <In name="make" label="Operator" value="Diell Storage Ferizaj" />
+                            <In name="vehicleModel" label="Application" value="Home solar storage" />
+                            <In name="location" label="Location" value="Prishtina, XK" required={false} />
                           </div>
                         </SignedForm>
                       )}

@@ -7,7 +7,17 @@
 From **18 February 2027** every EV battery, e-bike/e-scooter battery and industrial battery over 2 kWh placed on the
 EU market needs a digital **battery passport** (Regulation (EU) 2023/1542, Art. 77). Its most valuable field, the
 **State of Health**, keeps changing for 10–15 years after the battery leaves the factory, and is exactly what a used-EV
-buyer in Kosovo cannot check today.
+buyer cannot check today.
+
+VoltPass covers **all three Art. 77 categories** with one passport model:
+
+| Category | Example in the demo | Installed in | Identified by |
+|---|---|---|---|
+| `EV` | CellForge P77, 77 kWh car pack | a vehicle | VIN |
+| `LMT` (e-bikes, e-scooters) | CellForge L05, 0.5 kWh e-bike pack | a bike or scooter frame | frame number |
+| `INDUSTRIAL` (> 2 kWh) | CellForge S10, 10 kWh solar storage; also every second-life EV pack | a site | site / asset ID |
+
+The server refuses an installation that does not fit the category (e.g. an industrial battery "installed in a vehicle").
 
 VoltPass anchors **every version** of a battery passport as a TAR in the **Compellio Registry** and lets any buyer,
 workshop, customs officer or recycler verify it **against the TAR smart contract, not against our server**.
@@ -45,7 +55,8 @@ Then, in the app:
 5. **Recycler** → sign in as Rikthim → **Sealed sections → Open**: the section is disclosed and its digest is checked *in your browser* against the anchored one. Signed out, or as a role without access, the request is refused.
 6. **Second life** → sign in as Diell → **Sign both & link passports**: new passport, the original is closed and `replace()` is called on its contract, so it is *frozen on-chain*.
 7. The passport page also checks the battery against the **EU Battery Regulation**: recycled content vs. the 2031 minimums (Art. 8), carbon-footprint class (Art. 7) and, after recycling, recovery rates vs. the 2027/2031 targets (Art. 71).
-8. **Scan** reads a passport QR code with the phone camera (or from a photo). **Console** shows every Registry and chain call live. **API** documents the integration API.
+8. **Overview → ＋ Add the e-bike and solar-storage example batteries** adds an LMT and an industrial passport: same Registry, same contracts, same verifier.
+9. **Scan** reads a passport QR code with the phone camera (or from a photo). **Console** shows every Registry and chain call live. **API** documents the integration API.
 
 To stop: `docker compose down` (add `-v` to wipe the chain, Registry and app data).
 
@@ -75,8 +86,8 @@ cd app && npx tsx cli/voltpass.ts verify XKVP0EV23A0000417 --registry http://loc
 
 | Suite | What | Run (from `app/`) |
 |---|---|---|
-| Unit | 9 tests: core verifier, signatures, revocation, tamper, schema, Merkle selective disclosure; in-memory Registry and chain | `npm test` |
-| End-to-end | 27 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, ownership transfer, SoC and cell origin anchored, health certificates incl. forged ones, selective-disclosure proofs, contract event log vs getChecksum, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling) | `npm run e2e` |
+| Unit | 10 tests: core verifier, signatures, revocation, tamper, schema, installation per battery category, Merkle selective disclosure; in-memory Registry and chain | `npm test` |
+| End-to-end | 31 checks across the whole lifecycle against the real Registry and chain (signing, unregistered/revoked keys, role and schema refusals, stale writes, ownership transfer, SoC and cell origin anchored, health certificates incl. forged ones, selective-disclosure proofs, contract event log vs getChecksum, tamper detection, refusal to write on tampered data, sealed digests, second life, freeze, recycling, e-bike and storage passports, category/installation mismatch refused) | `npm run e2e` |
 | HTTP API | 14 checks: API-key auth, prepare/sign/commit, foreign signature refused, 401/403 rules, sealed access | `BASE=http://localhost:3000 npx tsx scripts/api-smoke.ts` |
 | CI | GitHub Actions runs all of the above on every push, plus the Docker image build | `.github/workflows/ci.yml` |
 

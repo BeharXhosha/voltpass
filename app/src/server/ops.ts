@@ -15,7 +15,7 @@ import { actorOf, keysOf, type OrgAccount } from "./orgs";
 import { getPassportRow, indexPassport, newPassportId, sealSection, sealedSectionsFor, setVin } from "./passports";
 import { sameHash, tarChecksum } from "@/core/canonical";
 import { applyEvent, keyAllowed, recoverSigner, signingPayload } from "@/core/events";
-import { EVENT_ROLES, IssueInputSchema, validateEventData, type IssueInput } from "@/core/schema";
+import { EVENT_ROLES, HOST_LABEL, INSTALL_HOST, IssueInputSchema, validateEventData, type IssueInput } from "@/core/schema";
 import type { BatteryPassport, EventDraft, EventType, PassportEvent, SigningRequest } from "@/core/types";
 
 export class OpError extends Error {
@@ -89,6 +89,11 @@ export async function prepareEvent(org: OrgAccount, tarId: string, type: EventTy
   const data = validateEventData(type, rest);
   const { latest, onChain } = await loadVerifiedLatest(tarId);
   if (latest.data.status === "recycled") throw new OpError("This battery has been recycled; its passport is closed.", 409);
+  if (type === "INSTALLED") {
+    const cat = latest.data.battery.category;
+    const want = INSTALL_HOST[cat];
+    if (data.host !== want) throw new OpError(`A battery of category ${cat} is installed in a ${HOST_LABEL[want]} (host "${want}"), not "${data.host}"`);
+  }
   const draft: EventDraft = {
     seq: latest.data.events.length + 1,
     type,
@@ -230,7 +235,7 @@ export async function commit(org: OrgAccount, opId: string, signature: string): 
   }
   const updated = applyEvent(latest.data, event);
   const tar = await registry.update(state.tarId, updated, `${event.type} on ${updated.passportId}`);
-  if (event.type === "INSTALLED") setVin(state.tarId, String(event.data.vin));
+  if (event.type === "INSTALLED") setVin(state.tarId, String(event.data.vin ?? event.data.hostId));
   done(opId);
   if (state.linkSuccessor) {
     // freeze the original on-chain: DCAPv2.replace(successor)

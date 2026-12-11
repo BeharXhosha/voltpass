@@ -12,8 +12,9 @@ the recycler can **prove that nobody quietly changed it**, and the most valuable
 
 ## 2. Why Kosovo, why now
 
-* Kosovo imported **44,207 vehicles in 2025**, and most of them were used cars from the EU (Kosovo Customs data via AutoNet/Telegrafi).
-  The used-car market already has a well-known trust problem: rolled-back odometers.
+* **1,880,370 new battery-electric cars** were registered in the EU in 2025 (17.4 % of new cars, +29.9 % on 2024, ACEA).
+  Within a few years they reach the used market, in the EU and in neighbouring markets such as Kosovo, which already
+  has a well-known trust problem: rolled-back odometers.
 * For an EV the battery is the odometer. It is 30–40 % of the car's value, and today a buyer in
   Prishtina has no way to know whether "battery 96 %" in a listing is true.
 * The national Energy Strategy 2022–2031 targets **15,000 EVs by 2031**, and the country is adding

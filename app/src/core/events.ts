@@ -58,7 +58,12 @@ export function applyEvent(passport: BatteryPassport, event: PassportEvent): Bat
       p.stateOfHealth = { pct: Number(d.sohAtRepurposingPct), measuredAt: event.at, by: event.actor.name, cycles: 0 };
       break;
     case "INSTALLED":
-      p.vehicle = { vin: String(d.vin), make: String(d.make), model: String(d.vehicleModel) };
+    {
+      const kind = (d.host ?? "vehicle") as "vehicle" | "lmt" | "site";
+      const id = kind === "vehicle" ? String(d.vin) : String(d.hostId);
+      p.installedIn = { kind, id, make: String(d.make), model: String(d.vehicleModel), ...(d.location ? { location: String(d.location) } : {}) };
+      if (kind === "vehicle") p.vehicle = { vin: id, make: String(d.make), model: String(d.vehicleModel) };
+    }
       break;
     case "OWNERSHIP_TRANSFER":
       p.holder = String(d.toHolder);

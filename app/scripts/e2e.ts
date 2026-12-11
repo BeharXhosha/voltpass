@@ -1,6 +1,6 @@
 /* End-to-end check of the whole lifecycle against a running Registry + chain. Run: npm run e2e */
 import { Wallet } from "ethers";
-import { seedDemo, tamperLatest, restoreAll, tamperAvailable, demoEvent, demoRepurpose } from "../src/server/demo";
+import { seedDemo, seedCategories, tamperLatest, restoreAll, tamperAvailable, demoEvent, demoRepurpose } from "../src/server/demo";
 import { verifyPassport, registry, chain, certificateFor, verifyHealthCertificate, verifySelectiveDisclosure } from "../src/server/clients";
 import { merkleProof, merkleRoot } from "../src/core/merkle";
 import { getOrg, registerDeviceKey, deviceRegistrationMessage, revokeKey } from "../src/server/orgs";
@@ -110,6 +110,17 @@ async function rejects(p: () => Promise<unknown>, msg: string, match?: RegExp) {
   const vEnd = await verifyPassport(rp.tarId);
   assert(vEnd.ok && vEnd.latest?.status === "recycled", "second-life passport closed as recycled and verifies");
   await rejects(() => demoEvent("autotest-pr", rp.tarId, "REPAIR", { work: "after recycling" }), "recycled passport is closed", /recycled/);
+
+  // the other two Art. 77 categories run on the same Registry, contracts and verifier
+  const { bike, store } = await seedCategories();
+  const vBike = await verifyPassport(bike.tarId), vStore = await verifyPassport(store.tarId);
+  assert(vBike.ok && vBike.latest?.battery.category === "LMT" && vBike.latest.installedIn?.kind === "lmt" && vBike.latest.stateOfHealth?.pct === 91.5 && !vBike.latest.vehicle,
+    "LMT (e-bike) passport: installed in a frame, SoH anchored, verifies on-chain");
+  assert(vStore.ok && vStore.latest?.battery.category === "INDUSTRIAL" && vStore.latest.installedIn?.kind === "site" && vStore.latest.installedIn.location === "Prishtina, XK",
+    "industrial storage passport: installed at a site, verifies on-chain");
+  assert(getPassportRow(bike.tarId)?.vin?.startsWith("RB-C28-"), "e-bike frame number is searchable like a VIN");
+  await rejects(() => demoEvent("autotest-pr", store.tarId, "INSTALLED", { host: "vehicle", vin: "XKVP0EV23A0000999", make: "a", vehicleModel: "b" }),
+    "industrial battery cannot be recorded as installed in a vehicle", /INDUSTRIAL/);
 
   console.log(`\nALL ${passed} CHECKS PASSED`);
 })().catch((e) => { console.error(e); process.exit(1); });

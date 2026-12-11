@@ -2,7 +2,7 @@ import Link from "next/link";
 import { listPassports } from "@/server/passports";
 import { profileIds } from "@/server/profiles";
 import { listOrgs } from "@/server/orgs";
-import { seedDemoAction, setupAction } from "./actions";
+import { seedCategoriesAction, seedDemoAction, setupAction } from "./actions";
 import { Submit } from "@/components/Submit";
 import { Flash } from "@/components/Flash";
 import { HealthGauge } from "@/components/HealthGauge";
@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <div className="grid border-t border-white/10 text-center md:grid-cols-3">
           <Stat big={`${days} days`} small="until battery passports are mandatory in the EU (18 Feb 2027)" />
           <Stat big="30–40 %" small="of a used EV's value is its battery, and its health cannot be checked today" />
-          <Stat big="44,207" small="vehicles imported into Kosovo in 2025, mostly used cars from the EU" />
+          <Stat big="1.88 M" small="new battery-electric cars registered in the EU in 2025, +30 % in a year (ACEA): tomorrow's used EVs" />
         </div>
       </section>
 
@@ -134,13 +134,37 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                     <div className="anim-bar absolute h-2.5 rounded-full bg-green-200" style={{ width: `${b}%` }} />
                     <div className="anim-bar absolute h-2.5 rounded-full bg-volt" style={{ width: `${a}%` }} />
                   </div>
-                  <b className="w-16 text-right">{a}→{b} %</b>
+                  <b className="w-20 whitespace-nowrap text-right">{a}→{b} %</b>
                 </div>
               ))}
             </div>
             <p className="mt-2 text-[11px] text-slate-500">End-2027 → end-2031 targets</p>
           </div>
         </div>
+      </section>
+
+      {/* categories */}
+      <section>
+        <p className="label">Every battery Art. 77 covers</p>
+        <h2 className="text-2xl font-semibold">One passport model, three battery categories</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {CATEGORIES.map((c) => (
+            <div key={c.cat} className="card">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-xl">{c.icon}</span>
+                <div>
+                  <p className="font-semibold">{c.title}</p>
+                  <p className="mono text-slate-400">category {c.cat}</p>
+                </div>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">{c.text}</p>
+              <p className="mt-2 text-xs text-slate-500"><b>Installed in:</b> {c.host}</p>
+            </div>
+          ))}
+        </div>
+        <form action={seedCategoriesAction} className="mt-4">
+          <Submit className="btn-ghost" pendingText="Anchoring an e-bike and a storage battery…">＋ Add the e-bike and solar-storage example batteries</Submit>
+        </form>
       </section>
 
       {/* roles */}
@@ -177,7 +201,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         ) : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-500">
-              <tr><th className="py-2">Passport</th><th>Battery</th><th>Serial / VIN</th><th>TAR</th></tr>
+              <tr><th className="py-2">Passport</th><th>Battery</th><th>Serial / VIN / host ID</th><th>TAR</th></tr>
             </thead>
             <tbody>
               {passports.map((p) => (
@@ -195,6 +219,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     </div>
   );
 }
+
+const CATEGORIES = [
+  { cat: "EV", icon: "🚗", title: "Electric vehicles", host: "a vehicle, identified by VIN", text: "The highest-value case: the pack is 30–40 % of the car's value and is resold several times. Buyers, dealers and banks check its health before a sale or a loan." },
+  { cat: "LMT", icon: "🚲", title: "E-bikes and e-scooters", host: "a frame, identified by frame number", text: "Covered whatever their size. Cheap, high-volume and often resold or refurbished: a verified health record and safe-handling data matter for repair shops and recyclers." },
+  { cat: "INDUSTRIAL", icon: "🔋", title: "Industrial storage > 2 kWh", host: "a site, identified by site / asset ID", text: "Home and grid storage, including second-life EV packs. Installers and insurers need the history; the passport links a repurposed pack back to its first life." },
+];
 
 function Stat({ big, small }: { big: string; small: string }) {
   return (

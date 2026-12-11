@@ -85,6 +85,8 @@ export type BatteryPassport = {
   recycledContent: { cobaltPct: number; lithiumPct: number; nickelPct: number; leadPct: number };
   hazardousSubstances: string[];
   vehicle: { vin: string; make: string; model: string } | null;
+  /** Where the battery is installed: a vehicle (EV), an e-bike / e-scooter (LMT) or a site (industrial). */
+  installedIn?: { kind: "vehicle" | "lmt" | "site"; id: string; make: string; model: string; location?: string } | null;
   stateOfHealth: { pct: number; measuredAt: string; by: string; cycles: number; socPct?: number; method?: string } | null;
   sealed: SealedRef[];
   links: { predecessor: string | null; successor: string | null };

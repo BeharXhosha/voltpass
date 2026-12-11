@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Wallet, type HDNodeWallet } from "ethers";
 import { jcs, sealedDigest, sha256Hex, tarChecksum } from "../src/core/canonical";
 import { applyEvent, keyAllowed, recoverSigner, signDraft } from "../src/core/events";
-import { validateEventData, publishedSchemas } from "../src/core/schema";
+import { validateEventData, publishedSchemas, INSTALL_HOST } from "../src/core/schema";
 import { verifyPassport } from "../src/core/verify";
 import { parseTarId } from "../src/core/chain";
 import type { RegistryClient, Tar } from "../src/core/registry";
@@ -33,6 +33,15 @@ test("schema rejects impossible values and accepts real ones", () => {
   assert.throws(() => validateEventData("INSTALLED", { vin: "SHORT", make: "a", vehicleModel: "b" }));
   assert.equal(validateEventData("INSTALLED", { vin: "xkvp0ev23a0000417", make: "a", vehicleModel: "b" }).vin, "XKVP0EV23A0000417");
   assert.ok(publishedSchemas().eventData.SOH_TEST);
+});
+
+test("installation covers all three Art. 77 categories: vehicle (VIN), e-bike (frame no.), site (site ID)", () => {
+  assert.equal(validateEventData("INSTALLED", { vin: "XKVP0EV23A0000417", make: "a", vehicleModel: "b" }).host, "vehicle");
+  assert.throws(() => validateEventData("INSTALLED", { host: "vehicle", make: "a", vehicleModel: "b" }), /vin/);
+  assert.throws(() => validateEventData("INSTALLED", { host: "lmt", make: "a", vehicleModel: "b" }), /hostId/);
+  assert.equal(validateEventData("INSTALLED", { host: "lmt", hostId: "RB-C28-1", make: "a", vehicleModel: "b" }).hostId, "RB-C28-1");
+  assert.equal(validateEventData("INSTALLED", { host: "site", hostId: "SITE-1", make: "a", vehicleModel: "b", location: "Prishtina" }).location, "Prishtina");
+  assert.deepEqual(INSTALL_HOST, { EV: "vehicle", LMT: "lmt", INDUSTRIAL: "site" });
 });
 
 test("signatures recover the signer; revoked keys stop at revocation time", async () => {

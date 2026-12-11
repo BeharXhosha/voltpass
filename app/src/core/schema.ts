@@ -40,7 +40,26 @@ export const IssueInputSchema = z.object({
 export type IssueInput = z.infer<typeof IssueInputSchema>;
 
 export const EventDataSchemas = {
-  INSTALLED: z.object({ vin: VIN, make: nonEmpty, vehicleModel: nonEmpty }),
+  /**
+   * Installation into the product that uses the battery. Art. 77 covers three categories, so the host is
+   * a vehicle (EV, identified by VIN), a light means of transport (LMT: e-bike / e-scooter, by frame number)
+   * or a site (industrial storage > 2 kWh, by site / asset ID).
+   */
+  INSTALLED: z
+    .object({
+      host: z.enum(["vehicle", "lmt", "site"]).default("vehicle"),
+      vin: VIN.optional(),
+      hostId: z.string().trim().min(3).max(64).optional(),
+      /** vehicle or e-bike make, or the site operator */
+      make: nonEmpty,
+      /** vehicle or e-bike model, or the application (e.g. "home solar storage") */
+      vehicleModel: nonEmpty,
+      location: z.string().trim().max(200).optional(),
+    })
+    .superRefine((d, ctx) => {
+      if (d.host === "vehicle" && !d.vin) ctx.addIssue({ code: "custom", path: ["vin"], message: "is required when the battery is installed in a vehicle" });
+      if (d.host !== "vehicle" && !d.hostId) ctx.addIssue({ code: "custom", path: ["hostId"], message: d.host === "lmt" ? "(frame number) is required for an e-bike / e-scooter" : "(site or asset ID) is required for a stationary installation" });
+    }),
   SOH_TEST: z.object({
     sohPct: pct,
     remainingKWh: z.number().nonnegative(),
@@ -78,6 +97,10 @@ export const EventDataSchemas = {
   }),
   ISSUED: z.object({ note: z.string().max(200) }),
 } satisfies Record<EventType, z.ZodTypeAny>;
+
+/** Where a battery of each Art. 77 category is installed. */
+export const INSTALL_HOST: Record<"EV" | "LMT" | "INDUSTRIAL", "vehicle" | "lmt" | "site"> = { EV: "vehicle", LMT: "lmt", INDUSTRIAL: "site" };
+export const HOST_LABEL = { vehicle: "vehicle", lmt: "e-bike / e-scooter", site: "stationary site" } as const;
 
 /** Which roles may append which events. Enforced by the server, documented in the profile. */
 export const EVENT_ROLES: Record<EventType, Role[]> = {
